@@ -170,6 +170,45 @@ Before chapters ship, a synthetic multi-year corpus must show:
 - a user correction propagates to all affected chapters after refresh; and
 - the cost and latency per chapter fit the modeled budget.
 
+##### Sources beyond the narrator's voice
+
+Status: planned (designed 2026-11-19). This generalises the memory layers so new kinds of input fit without a schema rewrite.
+
+Today every derived record points back to a `Story`, meaning one recording. A biographer works from a wider archive and always asks who is telling them something and when it was written down. Lore adopts the same model:
+
+- **`Source`** replaces `Story` as the root of the archive. `kind` is `voiceNote`, `messageThread`, `guestRecording`, or `photo` (more later). Each source records `contributorId` (the narrator, or a `BioEntity` for a guest), `capturedAt`, `coversStart`/`coversEnd`, and `consent` (for guest input: who agreed to what, and when). Existing stories migrate to `kind = voiceNote` with the narrator as contributor.
+- **Evidence** is the exact span that supports a claim: a transcript segment range, or a message-ID range in a thread. It replaces the loose `sourceStoryIds` arrays on `Person`, `Place`, `LifeEvent`, and `Theme`.
+- **`BioFact` gains attribution**: `assertedBy` (narrator, a guest entity, or the record itself) and `evidenceKind`. A `recollection` is remembered later and often loosely dated. A `record` was written at the time with an exact timestamp, as text messages are. Consolidation uses the difference. Records can re-date recollections ("you remember 2019; your texts say March 2020"). Disagreement between witnesses is kept and surfaced, never merged away.
+- **Relationship arcs**: `BioEntity` for a person gains `knownFrom`/`knownUntil`, derived from evidence, so the Life dial can show when people were present in the narrator's life.
+
+Guest recordings (the shareable question link) are not in v1, but they are just `Source(kind: guestRecording)` with a guest contributor and consent, and their facts are attributed to that guest. No further model change should be needed.
+
+##### Portable export
+
+The archive exports as a documented, versioned folder that any biography, persona, or ghostwriting tool can read:
+
+- `manifest.json`: schema version, narrator, export time;
+- `sources/`: one file per source, with its kind, contributor, and text;
+- `claims.jsonl`: one fact per line, with its evidence pointer, attribution, and date precision;
+- `people.json` (optionally also GEDCOM X for family-tree tools), `places.json`, `timeline.json`;
+- `chapters/*.md`: prose with citations to claim IDs.
+
+IDs are stable UUIDs across exports, so a re-export can be diffed or merged.
+
+##### Message import (v1)
+
+Status: planned. The import route (a user-installed Shortcut, as TextPort does) is being researched.
+
+Scope for v1: one-to-one threads, the narrator's top ~15 people, the last few years, text only, English.
+
+1. **Instant, on device, no model.** From metadata alone (counts, first and last message, time of day, bursts and gaps), show a monochrome who's-who constellation and light up people's arcs on the Life dial.
+2. **Who's who.** One card at a time: "Is Sam your brother?" Confirm, correct, or skip. Answers are `userConfirmed`/`userCorrected` and carry the highest authority.
+3. **Episodes and redaction, on device.** Split threads into conversation bursts, pick significant moments, strip personal data (phone numbers, addresses, emails, account numbers), and replace names with stable placeholders (`[P3]`). Candidate local models: Apple Foundation Models or the open d1-2B, which detects personal-data spans.
+4. **Stateless writing.** The phone sends only redacted excerpts in small, synchronous, request-ephemeral calls while the app is open or during a background task, exactly like daily entries. The server never runs a background job and never sees a real name; the phone restores names in the results.
+5. **From evidence to recollection.** The anecdotes become dated `record` facts, and they seed Today's question ("In March 2021 you and Mom texted about the move to Austin. What happened?"), so imports lead to voice recordings.
+
+Raw message text is kept only as long as extraction needs it, unless the narrator chooses to keep the thread as a source.
+
 #### Authentication
 
 Physical iPhone builds use App Attest to establish an anonymous installation key and obtain short-lived scoped sessions. Provider secrets never ship in either app. The Watch does not obtain a Lore processing session; its paired iPhone authorizes processing after durable import. The iOS Simulator cannot produce App Attest credentials and therefore cannot call Production processing routes.
