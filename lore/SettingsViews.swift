@@ -182,6 +182,17 @@ struct SettingsHomeView: View {
                     }
                     .accessibilityIdentifier("transcriptionLabSettingsLink")
                     .loreListRow()
+
+                    NavigationLink {
+                        MessagesImportProbeView()
+                    } label: {
+                        SettingsNavigationLabel(
+                            title: "Messages Import Probe",
+                            systemImage: "message.badge.magnifyingglass",
+                            badge: "DEBUG"
+                        )
+                    }
+                    .loreListRow()
                 } header: {
                     LoreSectionHeader("Developer")
                 }
