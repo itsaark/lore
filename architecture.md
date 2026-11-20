@@ -197,9 +197,15 @@ IDs are stable UUIDs across exports, so a re-export can be diffed or merged.
 
 ##### Message import (v1)
 
-Status: planned. The import route (a user-installed Shortcut, as TextPort does) is being researched.
+Status: planned. Route researched 2026-11-19; not yet tested on a device.
 
-Scope for v1: one-to-one threads, the narrator's top ~15 people, the last few years, text only, English.
+**Import route.** iOS 26 added the Shortcuts actions **Find Conversation** and **Find Message**, which read existing Messages history. TextPort and Text Records both ship on the App Store with this route. TextPort requires iOS 26.4+, imports one chat per run, and asks users to split ranges over about 200,000 messages. Lore ships its own Shortcut. The app launches it with `shortcuts://run-shortcut` and a short-lived import-session ID, never content. The Shortcut picks a chat, runs Find Message over small date windows, and passes each window to a Lore App Intent (`Receive Messages Batch`) as versioned JSON. Lore stages batches in protected storage, checkpoints each window, makes retries idempotent, and shows counts and the imported date range before committing. The feature is gated at runtime to iOS 26.4+ (the app's deployment target stays lower).
+
+Not yet verified: whether the Shortcut can loop over several conversations in one run; the exact fields returned (sender handle, an is-from-me flag, stable message IDs, timestamp precision); and the oldest history actually reachable. These must be measured on a physical iPhone before the UI promises coverage.
+
+Scope for v1: one-to-one threads, text only, English. If only one chat can be imported per run, the who's-who constellation starts from the narrator's Contacts and favourites and fills in as each chat is imported. Otherwise it imports the top ~15 people.
+
+**App Review and privacy label.** Guideline 5.1.2 requires explicit disclosure before personal data is shared with third-party AI. Because redacted excerpts are sent to Lore's writing provider, the import needs its own consent screen naming the provider and what is sent, separate from the onboarding consent. The privacy label must be reviewed for "Emails or Text Messages". App Review notes include setup and demo steps.
 
 1. **Instant, on device, no model.** From metadata alone (counts, first and last message, time of day, bursts and gaps), show a monochrome who's-who constellation and light up people's arcs on the Life dial.
 2. **Who's who.** One card at a time: "Is Sam your brother?" Confirm, correct, or skip. Answers are `userConfirmed`/`userCorrected` and carry the highest authority.
