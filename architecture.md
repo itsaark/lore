@@ -203,7 +203,9 @@ Status: planned. Route researched 2026-11-19; not yet tested on a device.
 
 Not yet verified: whether the Shortcut can loop over several conversations in one run; the exact fields returned (sender handle, an is-from-me flag, stable message IDs, timestamp precision); and the oldest history actually reachable. These must be measured on a physical iPhone before the UI promises coverage.
 
-Scope for v1: one-to-one threads, text only, English. If only one chat can be imported per run, the who's-who constellation starts from the narrator's Contacts and favourites and fills in as each chat is imported. Otherwise it imports the top ~15 people.
+Scope for v1: one-to-one threads, text only, English.
+
+**Choosing whose chats.** Onboarding asks the narrator to pick the people whose chats to import. Lore does not guess from favourites or message volume, because many people have no favourites set. The Shortcut runs Find Conversation once and returns the candidate list to Lore through an app action. Lore shows that list in its own picker, then imports the chosen chats in turn, one per Shortcut run if a single run can't loop over several. The constellation grows as each chat lands. A narrator can add more people later from the People page. Returning the conversation list to Lore and re-finding the same chat in a later run (without relying on display names, which can repeat) must be verified on device; the fallback is Apple's own picker inside the Shortcut.
 
 **App Review and privacy label.** Guideline 5.1.2 requires explicit disclosure before personal data is shared with third-party AI. Because redacted excerpts are sent to Lore's writing provider, the import needs its own consent screen naming the provider and what is sent, separate from the onboarding consent. The privacy label must be reviewed for "Emails or Text Messages". App Review notes include setup and demo steps.
 
