@@ -100,6 +100,10 @@ The complete remote result is persisted, including title, prose, source/fact ref
 
 Status: planned. This section defines the target design for chapters and the full biography.
 
+In the app, each day is its own chapter, titled by its daily entry. Longer chapters are assembled only when someone prepares a book, so the design below applies at that point. `StoryChapterRunner` (month chapters) is kept for that purpose, but the app no longer calls it.
+
+Every note carries two dates: when it was told (`Story.date`) and when it happened (`rememberedTime`). A memory is written once, at the time it happened. The day it was told shows a pointer to it, and the memory links back to that day. Both links are computed from those two dates and never stored, so a book can later follow either life order or the order things were told.
+
 The biography is built from a layered memory held entirely in the SwiftData archive and synced through the private CloudKit configuration with `.allowsCloudEncryption` on content fields. No layer is stored in Neon or any Lore server database. Each generation call is a bounded, request-ephemeral package assembled on the iPhone, exactly like daily-entry generation.
 
 Lore does not use learned latent memory (for example memory-token modules) or retrieval-ranked context to write the biography. Both lose exact names and dates or hide which source supported a sentence, and the biography must stay traceable to recordings. Chapters are bounded by life period, so their inputs are selected deterministically by time and entity rather than by similarity search.

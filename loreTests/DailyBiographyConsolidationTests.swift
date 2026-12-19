@@ -331,9 +331,14 @@ struct DailyBiographyConsolidationTests {
             entries: entries, chapters: [], now: now.addingTimeInterval(86_400)
         ).isEmpty)
         let index = JournalDayContent.index(
-            stories: notes, dailyEntries: entries, storyDayKeys: [:]
+            stories: notes, dailyEntries: entries, storyDayKeys: [:],
+            recordedDayKeys: Dictionary(uniqueKeysWithValues: notes.map { ($0.id, "2026-08-18") })
         )
-        #expect(index.isEmpty)
+        // The day they were told only points to them.
+        #expect(Set(index.keys) == ["2026-08-18"])
+        #expect(Set(index["2026-08-18"]?.recollections.map(\.id) ?? []) == Set(notes.map(\.id)))
+        #expect(index["2026-08-18"]?.hasNotes == false)
+        #expect(index["2026-08-18"]?.hasEntry == false)
         #expect(try fixture.context.fetch(FetchDescriptor<DailyQuestionFollowUps>()).isEmpty)
 
         let note = notes[0]

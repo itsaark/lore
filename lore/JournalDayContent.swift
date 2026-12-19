@@ -10,10 +10,14 @@ struct JournalDayContent {
     fileprivate(set) var stories: [Story] = []
     /// Notes with prose that no daily entry covers yet, oldest first.
     fileprivate(set) var draftStories: [Story] = []
+    /// Notes told on this day about another time, oldest first. Each is written
+    /// once, where it happened; this day only points to it.
+    fileprivate(set) var recollections: [Story] = []
 
     var entry: DailyBiographyEntry? { entries.first }
     var hasEntry: Bool { !entries.isEmpty || !draftStories.isEmpty }
     var hasNotes: Bool { !stories.isEmpty }
+    var hasRecollections: Bool { !recollections.isEmpty }
 
     var title: String? {
         if let entry { return entry.title.trimmed.nilIfEmpty }
@@ -25,11 +29,13 @@ struct JournalDayContent {
     }
 
     /// Groups entries and notes by day key. Notes fall back to their local
-    /// capture day when `storyDayKeys` has no key for them.
+    /// capture day when `storyDayKeys` has no key for them. `recordedDayKeys`
+    /// holds the day each note was told, whatever time it describes.
     static func index(
         stories: [Story],
         dailyEntries: [DailyBiographyEntry],
         storyDayKeys: [UUID: String],
+        recordedDayKeys: [UUID: String] = [:],
         calendar: JournalCalendar = JournalCalendar()
     ) -> [String: JournalDayContent] {
         let dayEntries = dailyEntries.filter { $0.memoryStoryId == nil }
@@ -40,15 +46,26 @@ struct JournalDayContent {
             index[entry.dayKey, default: Self(dayKey: entry.dayKey)].entries.append(entry)
         }
         for story in stories.sorted(by: { $0.date < $1.date }) {
-            guard let dayKey = story.effectiveDayKey(
-                recordedDayKey: storyDayKeys[story.id] ?? calendar.dayKey(for: story.date)
-            ) else { continue }
+            let recordedDayKey = recordedDayKeys[story.id] ?? calendar.dayKey(for: story.date)
+            let effectiveDayKey = story.effectiveDayKey(recordedDayKey: storyDayKeys[story.id] ?? recordedDayKey)
+            if story.rememberedTime != nil, effectiveDayKey != recordedDayKey {
+                index[recordedDayKey, default: Self(dayKey: recordedDayKey)].recollections.append(story)
+            }
+            guard let dayKey = effectiveDayKey else { continue }
             index[dayKey, default: Self(dayKey: dayKey)].stories.append(story)
             guard !compiledStoryIds.contains(story.id),
                   !(story.biographyProse ?? "").trimmed.isEmpty else { continue }
             index[dayKey]?.draftStories.append(story)
         }
         return index
+    }
+
+    /// The story so far, one chapter per day, oldest first. A day joins once
+    /// its entry is written, or when a memory was told on it.
+    static func chapters(in index: [String: JournalDayContent]) -> [JournalDayContent] {
+        index.values
+            .filter { $0.entry?.prose.trimmed.nilIfEmpty != nil || $0.hasRecollections }
+            .sorted { $0.dayKey < $1.dayKey }
     }
 }
 

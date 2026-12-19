@@ -212,6 +212,73 @@ struct JournalCalendarTests {
         #expect(index["2026-10-30"] == nil)
     }
 
+    @MainActor
+    @Test func aMemoryLeavesAPointerOnTheDayItWasTold() {
+        let calendar = isoCalendar()
+        let childhood = RememberedTime(precision: .year, startDate: "1998-01-01", endDate: "1998-12-31")
+        let memory = Story(
+            text: "Summers at grandma's.", date: date("2026-10-30", hour: 1, in: calendar), duration: 5,
+            rememberedTime: childhood, rememberedTimeSource: .inferred
+        )
+        // Told in a time zone where it was still the 29th.
+        func index() -> [String: JournalDayContent] {
+            JournalDayContent.index(
+                stories: [memory], dailyEntries: [], storyDayKeys: [:],
+                recordedDayKeys: [memory.id: "2026-10-29"], calendar: calendar
+            )
+        }
+
+        let told = index()
+        #expect(Set(told.keys) == ["2026-10-29"])
+        #expect(told["2026-10-29"]?.recollections.map(\.id) == [memory.id])
+        #expect(told["2026-10-29"]?.hasNotes == false)
+        #expect(told["2026-10-29"]?.noteCount == 0)
+        #expect(JournalDayContent.chapters(in: told).map(\.dayKey) == ["2026-10-29"])
+
+        // When → Today turns it back into an ordinary note.
+        memory.rememberedTime = nil
+        let corrected = index()
+        #expect(corrected["2026-10-29"]?.hasRecollections == false)
+        #expect(corrected["2026-10-29"]?.stories.map(\.id) == [memory.id])
+        #expect(JournalDayContent.chapters(in: corrected).isEmpty)
+    }
+
+    @MainActor
+    @Test func aNotePinnedToAnotherDayIsFiledThereAndPointedToFromItsOwn() {
+        let calendar = isoCalendar()
+        let pinned = Story(
+            text: "The wedding.", date: date("2026-10-30", in: calendar), duration: 5,
+            rememberedTime: RememberedTime(precision: .day, startDate: "2026-10-24", endDate: "2026-10-24")
+        )
+        let sameDay = Story(
+            text: "Lunch.", date: date("2026-10-30", in: calendar), duration: 5,
+            rememberedTime: RememberedTime(precision: .day, startDate: "2026-10-30", endDate: "2026-10-30")
+        )
+
+        let index = JournalDayContent.index(
+            stories: [pinned, sameDay], dailyEntries: [], storyDayKeys: [pinned.id: "2026-10-24"], calendar: calendar
+        )
+
+        #expect(index["2026-10-24"]?.stories.map(\.id) == [pinned.id])
+        #expect(index["2026-10-24"]?.hasRecollections == false)
+        #expect(index["2026-10-30"]?.recollections.map(\.id) == [pinned.id])
+        #expect(index["2026-10-30"]?.stories.map(\.id) == [sameDay.id])
+    }
+
+    @Test func rememberedTimesReadAsShortLabels() {
+        let calendar = usCalendar()
+        let periods = LifeDial.draftPeriods(birthYear: 1990, through: 2026)
+        func label(_ precision: RememberedTime.Precision, _ start: String, _ end: String) -> String {
+            RememberedTime(precision: precision, startDate: start, endDate: end).label(periods: periods, calendar: calendar)
+        }
+
+        #expect(label(.year, "1998-01-01", "1998-12-31") == "1998")
+        #expect(label(.period, "1996-01-01", "2001-12-31") == "School years")
+        #expect(label(.period, "1998-01-01", "1999-12-31") == "1998 – 1999")
+        #expect(label(.month, "2012-06-01", "2012-06-30") == "June 2012")
+        #expect(label(.day, "2026-10-24", "2026-10-24") == "October 24, 2026")
+    }
+
     // MARK: Zoom
 
     @Test func spreadingZoomsInAndPinchingZoomsOut() {

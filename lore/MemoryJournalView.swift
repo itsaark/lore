@@ -108,6 +108,8 @@ struct MemoryJournalView: View {
                 .fill(LoreTheme.hairline)
                 .frame(height: 1)
 
+            toldLink(for: story)
+
             NavigationLink {
                 StoryDetailView(story: story, speechRecognizer: speechRecognizer)
             } label: {
@@ -117,5 +119,19 @@ struct MemoryJournalView: View {
             .voiceNoteDeleteActions { noteToDelete = story }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The way back to the day this memory was told.
+    private func toldLink(for story: Story) -> some View {
+        let calendar = JournalCalendar()
+        let dayKey = speechRecognizer.recordedStoryDayKeys[story.id] ?? calendar.dayKey(for: story.date)
+        let day = calendar.date(forDayKey: dayKey) ?? story.date
+        return NavigationLink {
+            DayJournalView(dayKey: dayKey, speechRecognizer: speechRecognizer)
+        } label: {
+            BacklinkRow(text: "Told \(day.formatted(.dateTime.day().month(.wide).year()))")
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("memoryToldLink")
     }
 }

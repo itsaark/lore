@@ -57,6 +57,7 @@ struct DayJournalView: View {
             stories: speechRecognizer.stories,
             dailyEntries: speechRecognizer.dailyBiographyEntries,
             storyDayKeys: speechRecognizer.storyDayKeys,
+            recordedDayKeys: speechRecognizer.recordedStoryDayKeys,
             calendar: journalCalendar
         )[dayKey]
     }
@@ -94,6 +95,11 @@ struct DayJournalView: View {
                     .padding(.bottom, 30)
 
                 entryBody(for: content)
+
+                if let content, content.hasRecollections {
+                    RecollectionLinks(stories: content.recollections, speechRecognizer: speechRecognizer)
+                        .padding(.top, content.hasEntry || content.hasNotes ? 26 : 0)
+                }
 
                 if let content, content.hasNotes {
                     notesFooter(for: content)
@@ -440,6 +446,7 @@ struct DayJournalView: View {
     private func title(for content: JournalDayContent?) -> String {
         if let title = content?.title { return title }
         if content?.hasNotes == true { return "Still writing" }
+        if content?.hasRecollections == true { return "Looking back" }
         return isToday ? "Today" : "A quiet day"
     }
 
@@ -455,6 +462,8 @@ struct DayJournalView: View {
             }
         } else if let content, content.hasNotes {
             quietNote("Lore is still turning \(noteCountText(content.noteCount)) into this day's page.")
+        } else if content?.hasRecollections == true {
+            EmptyView()
         } else if isToday {
             quietNote("Nothing written yet. Tap record on the home screen and tell Lore about today.")
         } else {

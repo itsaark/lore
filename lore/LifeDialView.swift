@@ -22,15 +22,18 @@ struct LifeDialView: View {
 
     var body: some View {
         let calendar = JournalCalendar()
-        let notes = speechRecognizer.stories.compactMap { story in
-            story.effectiveDayKey(recordedDayKey: speechRecognizer.storyDayKeys[story.id] ?? calendar.dayKey(for: story.date))
-        }
-        let entryKeys = speechRecognizer.dailyBiographyEntries.filter { $0.memoryStoryId == nil }.map(\.dayKey)
+        let content = JournalDayContent.index(
+            stories: speechRecognizer.stories,
+            dailyEntries: speechRecognizer.dailyBiographyEntries,
+            storyDayKeys: speechRecognizer.storyDayKeys,
+            recordedDayKeys: speechRecognizer.recordedStoryDayKeys,
+            calendar: calendar
+        )
         let archive = LifeDialArchive(
             birthYear: birthYear,
             now: now,
             calendar: calendar,
-            contentDays: Set(notes).union(entryKeys),
+            contentDays: Set(content.keys),
             stories: speechRecognizer.stories,
             photos: photos,
             illustrations: illustrations

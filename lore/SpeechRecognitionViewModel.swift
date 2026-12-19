@@ -71,8 +71,9 @@ class SpeechRecognitionViewModel: ObservableObject {
     @Published var isAuthorized = false
     @Published var stories: [Story] = []
     @Published private(set) var dailyBiographyEntries: [DailyBiographyEntry] = []
-    @Published private(set) var storyChapters: [StoryChapter] = []
     @Published private(set) var storyDayKeys: [UUID: String] = [:]
+    /// The local day each note was told, whatever time it describes.
+    @Published private(set) var recordedStoryDayKeys: [UUID: String] = [:]
     @Published var isProcessingAudio = false
     @Published private(set) var transcriptionRoute: SpeechTranscriptionRoute = .deferred(reason: .networkUnknown)
     @Published private(set) var isAwaitingRemoteTranscription = false
@@ -116,11 +117,9 @@ class SpeechRecognitionViewModel: ObservableObject {
     private var isRecoveringDailyEntryJobs = false
     private var isRecoveringDailyBiographyJobs = false
     private var nextDailyBiographyRecoveryDate: Date?
-    private var isRefreshingStoryChapters = false
     private var isRefreshingDayIllustrations = false
     private var modelContext: ModelContext?
     private var userProfile: UserProfile?
-    private var recordedStoryDayKeys: [UUID: String] = [:]
     private var hasLoadedStories = false
     private var microphonePermissionGranted = false
     private static let audioRetentionInterval: TimeInterval = 7 * 24 * 60 * 60
@@ -691,7 +690,7 @@ class SpeechRecognitionViewModel: ObservableObject {
             }
             loadStories()
             if nextDailyBiographyRecoveryDate == nil {
-                await refreshStoryChaptersAndDayIllustrations(now: now)
+                await refreshDayIllustrations(now: now)
             }
         } catch {
             let failure = error as NSError
@@ -796,9 +795,11 @@ class SpeechRecognitionViewModel: ObservableObject {
                 // A blank transcript is excluded from generation, so there may
                 // be no replacement entry to overwrite the old one.
                 try DailyBiographyJobRunner.deleteSupportData(containing: savedStory.id, in: modelContext)
-                if let dayKey = dayKey(for: savedStory) {
-                    try Self.deleteChapter(forDayKey: dayKey, in: modelContext)
-                }
+            }
+            // Month chapters are no longer refreshed, so one written earlier
+            // must not keep the text that was just corrected.
+            if let dayKey = dayKey(for: savedStory) {
+                try Self.deleteChapter(forDayKey: dayKey, in: modelContext)
             }
             try Self.applyUserCorrection(newText, to: savedStory, in: modelContext)
         } catch {
@@ -927,39 +928,6 @@ class SpeechRecognitionViewModel: ObservableObject {
         chapters.forEach(modelContext.delete)
     }
 
-    private func refreshStoryChaptersAndDayIllustrations(now: Date = Date()) async {
-        guard !isRefreshingStoryChapters, !isRefreshingDayIllustrations else {
-            print("[DayIllustration] skipped: a refresh is already running")
-            return
-        }
-        print("[DayIllustration] refresh started")
-        await refreshStoryChapters(now: now)
-        await refreshDayIllustrations(now: now)
-    }
-
-    /// Writes any month chapter whose finished days have changed. Needs the
-    /// same consent and network as the other remote writing.
-    func refreshStoryChapters(now: Date = Date()) async {
-        guard let modelContext, let userProfile, !isRefreshingStoryChapters else { return }
-        guard remoteWorkAvailability(requiresAudioUpload: false) == .permitted else { return }
-        isRefreshingStoryChapters = true
-        defer { isRefreshingStoryChapters = false }
-
-        do {
-            let written = try await StoryChapterRunner.refresh(
-                userProfile: userProfile,
-                generator: remoteDailyEntryGenerator,
-                in: modelContext,
-                now: now
-            )
-            if written > 0 { loadStories() }
-        } catch is CancellationError {
-            return
-        } catch {
-            print("Failed to refresh story chapters: \(error)")
-        }
-    }
-
     func refreshDayIllustrations(now: Date = Date()) async {
         guard !isRefreshingDayIllustrations else {
             print("[DayIllustration] skipped: a refresh is already running")
@@ -1041,14 +1009,10 @@ class SpeechRecognitionViewModel: ObservableObject {
             dailyBiographyEntries = try modelContext.fetch(FetchDescriptor<DailyBiographyEntry>(
                 sortBy: [SortDescriptor(\.calendarDate, order: .forward)]
             ))
-            storyChapters = try modelContext.fetch(FetchDescriptor<StoryChapter>(
-                sortBy: [SortDescriptor(\.chapterKey, order: .forward)]
-            ))
         } catch {
             print("Failed to load stories: \(error)")
             stories = []
             dailyBiographyEntries = []
-            storyChapters = []
             recordedStoryDayKeys = [:]
             storyDayKeys = [:]
         }

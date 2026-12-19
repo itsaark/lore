@@ -103,6 +103,9 @@ enum StoryChapterRunnerError: Error, Equatable {
     case invalidResponse
 }
 
+/// Not called by the app: each day is its own chapter there. Kept for grouping
+/// days into longer chapters when someone prints a book.
+///
 /// Keeps one chapter per calendar month in step with the finished days in it.
 /// Only days that have ended feed a chapter, so the open month is rewritten
 /// at most once a day instead of on every recording.

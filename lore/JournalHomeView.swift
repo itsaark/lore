@@ -67,6 +67,7 @@ struct JournalHomeView: View {
                         stories: speechRecognizer.stories,
                         dailyEntries: speechRecognizer.dailyBiographyEntries,
                         storyDayKeys: speechRecognizer.storyDayKeys,
+                        recordedDayKeys: speechRecognizer.recordedStoryDayKeys,
                         today: today,
                         openSettings: { showsSettings = true },
                         openLife: { showsLifeDial = true }
@@ -116,10 +117,7 @@ struct JournalHomeView: View {
                 case let .day(dayKey):
                     DayJournalView(dayKey: dayKey, speechRecognizer: speechRecognizer)
                 case .story:
-                    StoryBookView(
-                        chapters: speechRecognizer.storyChapters,
-                        dailyEntries: speechRecognizer.dailyBiographyEntries
-                    )
+                    StoryBookView(speechRecognizer: speechRecognizer)
                 }
             }
             .animation(.easeInOut(duration: 0.3), value: isCapturing)
@@ -213,7 +211,7 @@ struct JournalHomeView: View {
                     .foregroundStyle(LoreTheme.ink)
             }
             .accessibilityLabel("Read your story")
-            .accessibilityHint("Opens your story so far, month by month")
+            .accessibilityHint("Opens your story so far, day by day")
             .accessibilityIdentifier("storyButton")
             .frame(maxWidth: .infinity)
         }
@@ -251,6 +249,7 @@ private struct JournalCalendarContent: View, Equatable {
     let stories: [Story]
     let dailyEntries: [DailyBiographyEntry]
     let storyDayKeys: [UUID: String]
+    let recordedDayKeys: [UUID: String]
     let today: Date
     let openSettings: () -> Void
     let openLife: () -> Void
@@ -262,6 +261,7 @@ private struct JournalCalendarContent: View, Equatable {
         lhs.stories == rhs.stories
             && lhs.dailyEntries == rhs.dailyEntries
             && lhs.storyDayKeys == rhs.storyDayKeys
+            && lhs.recordedDayKeys == rhs.recordedDayKeys
             && lhs.today == rhs.today
     }
 
@@ -272,6 +272,7 @@ private struct JournalCalendarContent: View, Equatable {
             stories: stories,
             dailyEntries: dailyEntries,
             storyDayKeys: storyDayKeys,
+            recordedDayKeys: recordedDayKeys,
             calendar: journalCalendar
         )
         ZoomableJournal(
@@ -637,6 +638,7 @@ private struct JournalCalendarModel {
             cover: covers[day.dayKey],
             hasEntry: dayContent?.hasEntry ?? false,
             hasNotes: dayContent?.hasNotes ?? false,
+            hasRecollections: dayContent?.hasRecollections ?? false,
             isToday: day.dayKey == todayKey,
             isFuture: day.dayKey > todayKey
         )
@@ -679,10 +681,11 @@ private struct DayTileState {
     let cover: DayCover?
     let hasEntry: Bool
     let hasNotes: Bool
+    let hasRecollections: Bool
     let isToday: Bool
     let isFuture: Bool
 
-    var hasContent: Bool { hasEntry || hasNotes }
+    var hasContent: Bool { hasEntry || hasNotes || hasRecollections }
 
     var accessibilityLabel: String {
         var parts = [day.date.formatted(.dateTime.weekday(.wide).day().month(.wide))]
@@ -692,6 +695,7 @@ private struct DayTileState {
         } else if hasNotes {
             parts.append("has voice notes")
         }
+        if hasRecollections { parts.append("has a memory") }
         if let cover { parts.append(cover.isIllustration ? "has painting" : "has photo") }
         return parts.joined(separator: ", ")
     }
@@ -1204,6 +1208,7 @@ private struct DayListRow: View {
     private var title: String {
         if let title = content?.title { return title }
         if content?.hasNotes == true { return "Voice notes, still being written" }
+        if content?.hasRecollections == true { return "Looking back" }
         return "A photo, no words yet"
     }
 
