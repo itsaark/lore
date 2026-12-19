@@ -128,6 +128,7 @@ enum MemoryAnchorInference {
 
     /// Only new captures carry a pending marker. Either path that delivers a
     /// transcript leaves the immutable artifact here for day-story recovery.
+    /// Day stories wait for the marker, so a note is split before it is written.
     static func finishPending(
         in context: ModelContext,
         profile: UserProfile,
@@ -147,41 +148,45 @@ enum MemoryAnchorInference {
             let storyID = story.id
             guard story.memoryAnchorState == .pending, inFlightStoryIDs.insert(storyID).inserted else { continue }
             defer { inFlightStoryIDs.remove(storyID) }
-            let anchor: MemoryAnchor?
-            let recordedDay: String
-            if story.rememberedTime != nil || story.rememberedTimeSource == .user || story.sourceKind != .note {
-                anchor = nil
-                recordedDay = ""
-            } else {
+            var split: (parts: [NoteSplitter.Part], version: TranscriptVersion, artifact: TranscriptArtifact)?
+            let captureMetadata = metadata.first { $0.id == story.metadataId }
+            if story.rememberedTime == nil, story.rememberedTimeSource != .user, story.sourceKind == .note {
                 guard let artifact = artifacts.first(where: { $0.storyId == storyID }) else { continue }
-                let captureMetadata = metadata.first { $0.id == story.metadataId }
-                recordedDay = JournalCalendar.recordedDayKey(for: story.date, timezone: captureMetadata?.timezone)
-                let transcript = artifact.rawText.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !transcript.isEmpty, !story.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                if let version = try latestVersion(of: artifact, in: context),
+                   !version.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                    story.metadataId == nil || captureMetadata != nil,
                    isPermitted(), !Task.isCancelled {
+                    let recordedDay = JournalCalendar.recordedDayKey(for: story.date, timezone: captureMetadata?.timezone)
+                    let versionID = version.id
+                    let sentences = NoteSplitter.sentences(in: version.text)
                     // The note UUID survives relaunch and sync. Retries after a
-                    // crash use the same route-scoped idempotency key and input.
+                    // crash use the same route-scoped idempotency key.
                     let request = MemoryAnchorRequest(
                         jobId: storyID,
                         capturedLocalDate: recordedDay,
                         languageCode: artifact.languageCode ?? Locale.current.identifier,
-                        transcript: transcript
+                        sentences: sentences.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                     )
-                    anchor = await infer(request, backend: backend, timeout: timeout)
-                } else {
-                    anchor = nil
+                    let passages = await infer(request, backend: backend, timeout: timeout)
+                    guard story.modelContext != nil, !story.isDeleted else { continue }
+                    if let passages, !Task.isCancelled, isPermitted() {
+                        // The sentence numbers belong to the text that was sent.
+                        // An edit made meanwhile starts the next recovery pass.
+                        guard artifact.modelContext != nil,
+                              try latestVersion(of: artifact, in: context)?.id == versionID else { continue }
+                        split = (NoteSplitter.parts(
+                            of: sentences, passages: passages, recordedDay: recordedDay, birthYear: profile.birthYear
+                        ), version, artifact)
+                    }
                 }
             }
             guard story.modelContext != nil, !story.isDeleted, story.memoryAnchorState == .pending else { continue }
             let now = Date()
-            if let anchor, !Task.isCancelled, isPermitted(), story.rememberedTime == nil,
-               story.rememberedTimeSource != .user,
-               let resolved = MemoryAnchorResolver.resolve(anchor, recordedDay: recordedDay, birthYear: profile.birthYear) {
-                story.rememberedTime = resolved.time
-                story.rememberedTimeSource = .inferred
-                story.rememberedTimeIsPrivate = resolved.isPrivate
-                story.rememberedTimeUpdatedAt = now
+            if let split, story.rememberedTime == nil, story.rememberedTimeSource != .user {
+                NoteSplit.apply(
+                    split.parts, to: story, version: split.version, artifact: split.artifact,
+                    metadata: captureMetadata, in: context, at: now
+                )
             }
             story.memoryAnchorState = .done
             story.updatedAt = now
@@ -194,17 +199,27 @@ enum MemoryAnchorInference {
         }
     }
 
+    private static func latestVersion(
+        of artifact: TranscriptArtifact,
+        in context: ModelContext
+    ) throws -> TranscriptVersion? {
+        let artifactID = artifact.id
+        return try context.fetch(FetchDescriptor<TranscriptVersion>(
+            predicate: #Predicate { $0.transcriptArtifactId == artifactID }
+        )).max { $0.revision < $1.revision }
+    }
+
     private nonisolated static func infer(
         _ request: MemoryAnchorRequest,
         backend: any LoreBackendProcessingClient,
         timeout: Duration
-    ) async -> MemoryAnchor? {
+    ) async -> [MemoryPassage]? {
         // A hard deadline includes authentication and connectivity waits.
         // Cancelling the losing task does not delay local filing.
-        let (results, continuation) = AsyncStream<MemoryAnchor?>.makeStream(bufferingPolicy: .bufferingOldest(1))
+        let (results, continuation) = AsyncStream<[MemoryPassage]?>.makeStream(bufferingPolicy: .bufferingOldest(1))
         let lookup = Task {
             let response = try? await backend.inferMemoryAnchor(request)
-            continuation.yield(response?.anchor)
+            continuation.yield(response?.memories)
             continuation.finish()
         }
         let deadline = Task {

@@ -39,6 +39,7 @@ enum CloudArchiveReconciler {
                 if winner.memoryAnchorState == nil || duplicate.memoryAnchorState == .done {
                     winner.memoryAnchorState = duplicate.memoryAnchorState
                 }
+                winner.splitFromStoryId = winner.splitFromStoryId ?? duplicate.splitFromStoryId
             },
             in: context
         )

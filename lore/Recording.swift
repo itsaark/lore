@@ -41,6 +41,9 @@ final class Story {
     @Attribute(.allowsCloudEncryption) var rememberedTimeIsPrivate: Bool?
     @Attribute(.allowsCloudEncryption) var rememberedTimeUpdatedAt: Date?
     @Attribute(.allowsCloudEncryption) private var memoryAnchorStateValue: String?
+    /// The recording this part was split from, when one recording covered
+    /// several times. See `NoteSplit`.
+    var splitFromStoryId: UUID?
     @Attribute(.allowsCloudEncryption) var duration: TimeInterval = 0
     var rawTranscriptExpiresAt: Date?
     var metadataId: UUID?
@@ -68,7 +71,8 @@ final class Story {
         rememberedTimeSource: RememberedTimeSource? = nil,
         rememberedTimeIsPrivate: Bool? = nil,
         rememberedTimeUpdatedAt: Date? = nil,
-        memoryAnchorState: MemoryAnchorState? = nil
+        memoryAnchorState: MemoryAnchorState? = nil,
+        splitFromStoryId: UUID? = nil
     ) {
         self.id = id
         self.text = text
@@ -87,6 +91,7 @@ final class Story {
         self.rememberedTimeIsPrivate = rememberedTimeIsPrivate
         self.rememberedTimeUpdatedAt = rememberedTimeUpdatedAt
         self.memoryAnchorState = memoryAnchorState
+        self.splitFromStoryId = splitFromStoryId
     }
 
     /// Existing remembered dates with no explicit source were pinned on capture.

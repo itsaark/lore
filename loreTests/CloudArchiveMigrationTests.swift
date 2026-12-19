@@ -5,6 +5,7 @@ import Testing
 
 @Suite(.serialized)
 struct CloudArchiveMigrationTests {
+    private let splitParentID = UUID()
     private let memory = RememberedTime(precision: .year, startDate: "2003-01-01", endDate: "2003-12-31")
 
     @MainActor
@@ -99,7 +100,8 @@ struct CloudArchiveMigrationTests {
             rememberedTimeSource: .inferred,
             rememberedTimeIsPrivate: true,
             rememberedTimeUpdatedAt: older,
-            memoryAnchorState: .done
+            memoryAnchorState: .done,
+            splitFromStoryId: splitParentID
         ))
         context.insert(Story(
             id: storyID,
@@ -135,6 +137,7 @@ struct CloudArchiveMigrationTests {
         #expect(stories.first?.rememberedTimeSource == .inferred)
         #expect(stories.first?.rememberedTimeIsPrivate == true)
         #expect(stories.first?.rememberedTimeUpdatedAt == older)
+        #expect(stories.first?.splitFromStoryId == splitParentID)
         #expect(stories.first?.memoryAnchorState == .done)
         #expect(vocabulary.count == 1)
         #expect(vocabulary.first?.replacement == "Hyderabad")
@@ -211,7 +214,8 @@ struct CloudArchiveMigrationTests {
                 rememberedTimeSource: .inferred,
                 rememberedTimeIsPrivate: true,
                 rememberedTimeUpdatedAt: Date(timeIntervalSince1970: 1_800_000_010),
-                memoryAnchorState: .done
+                memoryAnchorState: .done,
+                splitFromStoryId: splitParentID
             ))
             context.insert(archiveEntry(memoryStoryId: storyID))
             context.insert(DayIllustration(dayKey: memory.startDate, memoryStoryId: storyID, at: .now))
@@ -307,6 +311,7 @@ struct CloudArchiveMigrationTests {
         #expect(stories.first?.rememberedTimeSource == .inferred)
         #expect(stories.first?.rememberedTimeIsPrivate == true)
         #expect(stories.first?.rememberedTimeUpdatedAt == Date(timeIntervalSince1970: 1_800_000_010))
+        #expect(stories.first?.splitFromStoryId == splitParentID)
         #expect(stories.first?.memoryAnchorState == .done)
         let entries = try context.fetch(FetchDescriptor<DailyBiographyEntry>())
         #expect(entries.first?.memoryStoryId == storyID)

@@ -1,7 +1,12 @@
+import { z } from "zod";
 import { acquireProcessingLease } from "../../src/auth/processing-lease.js";
 import { loadFireworksRuntimeConfig } from "../../src/config.js";
 import { API_SCHEMA_VERSION } from "../../src/contracts/common.js";
-import { MemoryAnchorRequestSchema } from "../../src/contracts/memory-anchor.js";
+import {
+  MEMORY_SPLIT_PROMPT_VERSION,
+  MemoryAnchorRequestSchema,
+  MemorySplitRequestSchema
+} from "../../src/contracts/memory-anchor.js";
 import { requireProcessingAuthorization, type ProcessingAuthorizationDependencies } from "../../src/http/auth.js";
 import { errorResponse, LoreApiError } from "../../src/http/errors.js";
 import { writeSafeLog } from "../../src/http/logger.js";
@@ -43,7 +48,10 @@ export async function handleMemoryAnchor(
     }
 
     const rawBody = await parseJsonBody(request);
-    const parsed = MemoryAnchorRequestSchema.safeParse(rawBody);
+    const parsed = z.discriminatedUnion("prompt_version", [
+      MemoryAnchorRequestSchema,
+      MemorySplitRequestSchema
+    ]).safeParse(rawBody);
     if (!parsed.success) {
       const schemaVersion = isRecord(rawBody) ? rawBody.schema_version : undefined;
       throw new LoreApiError(
@@ -74,7 +82,9 @@ export async function handleMemoryAnchor(
         config,
         ...(dependencies.fetch ? { fetch: dependencies.fetch } : {})
       });
-      const response = await client.generateMemoryAnchor(id, parsed.data, processingSignal(request));
+      const response = parsed.data.prompt_version === MEMORY_SPLIT_PROMPT_VERSION
+        ? await client.generateMemorySplit(id, parsed.data, processingSignal(request))
+        : await client.generateMemoryAnchor(id, parsed.data, processingSignal(request));
       writeSafeLog({
         route: "memory_anchor",
         status: 200,

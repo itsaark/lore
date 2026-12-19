@@ -27,7 +27,7 @@ enum TranscriptVersionKind: String, Codable, CaseIterable, Sendable {
 /// The immutable, verbatim output of one transcription pass.
 ///
 /// Corrections belong in `TranscriptVersion`; callers must never rewrite
-/// `rawText`. UUID references intentionally keep this additive and avoid
+/// `rawText`, except to erase words the person deleted. UUID references intentionally keep this additive and avoid
 /// changing the existing `Story` model during lightweight migration.
 @Model
 final class TranscriptArtifact {
@@ -83,6 +83,12 @@ final class TranscriptArtifact {
 
     var source: TranscriptSource {
         TranscriptSource(rawValue: sourceValue) ?? .imported
+    }
+
+    /// Erases everything but `text`, including the timed segments.
+    func redact(to text: String) {
+        rawText = text
+        sourceSegmentsJSON = nil
     }
 }
 

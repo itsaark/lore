@@ -245,18 +245,19 @@ struct JournalPriorFact: Codable, Equatable, Identifiable, Sendable {
 
 struct MemoryAnchorRequest: Encodable, Equatable, Sendable {
     static let currentSchemaVersion = "1.0"
-    static let currentPromptVersion = "memory-anchor-v1"
+    static let currentPromptVersion = "memory-anchor-v2"
 
     var schemaVersion = Self.currentSchemaVersion
     var promptVersion = Self.currentPromptVersion
     let jobId: UUID
     let capturedLocalDate: String
     let languageCode: String
-    let transcript: String
+    /// The note's sentences in order. The response refers to them by number.
+    let sentences: [String]
     var retentionPolicy = RemoteRetentionPolicy()
 
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, promptVersion, jobId, capturedLocalDate, languageCode, transcript, retentionPolicy
+        case schemaVersion, promptVersion, jobId, capturedLocalDate, languageCode, sentences, retentionPolicy
     }
 
     func encode(to encoder: Encoder) throws {
@@ -266,9 +267,16 @@ struct MemoryAnchorRequest: Encodable, Equatable, Sendable {
         try values.encode(jobId.uuidString.lowercased(), forKey: .jobId)
         try values.encode(capturedLocalDate, forKey: .capturedLocalDate)
         try values.encode(languageCode, forKey: .languageCode)
-        try values.encode(transcript, forKey: .transcript)
+        try values.encode(sentences, forKey: .sentences)
         try values.encode(retentionPolicy, forKey: .retentionPolicy)
     }
+}
+
+/// An inclusive, 1-based run of sentences that recalls one earlier time.
+struct MemoryPassage: Decodable, Equatable, Sendable {
+    let firstSentence: Int
+    let lastSentence: Int
+    let anchor: MemoryAnchor
 }
 
 struct MemoryAnchorResponse: Decodable, Equatable, Sendable {
@@ -276,7 +284,8 @@ struct MemoryAnchorResponse: Decodable, Equatable, Sendable {
     let promptVersion: String
     let jobId: UUID
     let requestId: String
-    let anchor: MemoryAnchor
+    /// Sentences in no passage belong to the day of recording.
+    let memories: [MemoryPassage]
     let provenance: RemoteProcessingProvenance
 }
 

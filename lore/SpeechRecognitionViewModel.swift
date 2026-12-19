@@ -838,6 +838,7 @@ class SpeechRecognitionViewModel: ObservableObject {
                 emptyDayKey: isLastNote ? dayKey : nil,
                 in: modelContext
             )
+            try NoteSplit.forgetOriginal(of: savedStory, in: modelContext)
             try Self.deleteStoryMetadata(for: savedStory, in: modelContext)
             try Self.deleteTranscriptSupportData(for: savedStory, in: modelContext)
             if let capture = try DailyQuestionCapture.fetch(for: savedStory.id, in: modelContext) {
@@ -855,6 +856,28 @@ class SpeechRecognitionViewModel: ObservableObject {
             return false
         }
 
+        loadStories()
+        Task { await resumePendingDailyBiographyJobs() }
+        return true
+    }
+
+    /// The recording a part was split from, while that note still exists.
+    func recording(splitInto story: Story) -> Story? {
+        story.splitFromStoryId.flatMap { id in stories.first { $0.id == id } }
+    }
+
+    /// Undoes an automatic split.
+    @discardableResult
+    func rejoinNote(splitInto story: Story) -> Bool {
+        guard let modelContext, let recording = recording(splitInto: story) else { return false }
+        do {
+            try NoteSplit.rejoin(recording, in: modelContext)
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            setError("Lore could not put this note back together.")
+            return false
+        }
         loadStories()
         Task { await resumePendingDailyBiographyJobs() }
         return true

@@ -142,7 +142,7 @@ struct LoreBackendHTTPClient: LoreBackendProcessingClient, Sendable {
         guard request.schemaVersion == MemoryAnchorRequest.currentSchemaVersion,
               request.promptVersion == MemoryAnchorRequest.currentPromptVersion,
               Self.isValidLanguageCode(request.languageCode),
-              !request.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !request.sentences.isEmpty,
               request.retentionPolicy.mode == .zeroDataRetention,
               request.retentionPolicy.maximumRetentionSeconds == 0 else {
             throw LoreBackendProcessingError.invalidRequest

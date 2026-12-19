@@ -173,7 +173,7 @@ struct DailyBiographyConsolidationTests {
         let anchorRequests = await anchor.requests
         #expect(anchorRequests.map(\.jobId) == [note.id])
         #expect(anchorRequests.map(\.capturedLocalDate) == [capturedDay])
-        #expect(anchorRequests.map(\.transcript) == ["I remember the creek at age seven."])
+        #expect(anchorRequests.map(\.sentences) == [["The creek beside our house."]])
         #expect(note.memoryAnchorState == .done)
         #expect(note.rememberedTimeSource == .inferred)
         #expect(note.rememberedTimeRequiresPrivacy)
@@ -283,6 +283,133 @@ struct DailyBiographyConsolidationTests {
             in: fixture.context, profile: fixture.profile, backend: backend, isPermitted: { true }
         )
         #expect(await backend.requests.map(\.jobId) == [note.id])
+    }
+
+    private static let mixedNote = [
+        "This morning I walked to the market and bought two bags of ripe plums for the week.",
+        "They smelled exactly like the ones behind our old house.",
+        "When I was seven I climbed over the neighbor's fence and stole plums with my cousin until it got dark.",
+        "Grandma found out and made us bake a cake for him.",
+        "Anyway, dinner tonight was quiet and I finished the book I had been reading."
+    ]
+
+    private nonisolated static func plumStory(_ sentences: [String]) -> [MemoryPassage]? {
+        [MemoryPassage(firstSentence: 3, lastSentence: 4, anchor: .age(start: 7, end: 7))]
+    }
+
+    @Test func aNoteAboutTodayAndChildhoodBecomesTwoLinkedNotesAndCanBeRejoined() async throws {
+        let fixture = try makeFixture()
+        let captured = try #require(ISO8601DateFormatter().date(from: "2026-08-04T02:00:00Z"))
+        let capturedDay = "2026-08-03"
+        let text = Self.mixedNote.joined(separator: " ")
+        let note = Story(text: text, date: captured, duration: 60, memoryAnchorState: .pending)
+        insertTranscribedNote(note, in: fixture.context, timezone: "America/Los_Angeles")
+        let writer = RecordingBiographyGenerator()
+        let anchor = TestMemoryAnchorBackend(passages: Self.plumStory)
+        let viewModel = makeViewModel(for: fixture, connection: .wifi, generator: writer, anchorBackend: anchor)
+        await viewModel.resumePendingDailyBiographyJobs(now: fixture.now)
+        try await waitForRewrite { viewModel.dailyBiographyEntries.contains { $0.memoryStoryId != nil } }
+
+        #expect(await anchor.requests.map(\.sentences) == [Self.mixedNote])
+        let part = try #require(viewModel.stories.first { $0.splitFromStoryId == note.id })
+        #expect(viewModel.stories.filter { $0.splitFromStoryId != nil }.count == 1)
+        #expect(part.text == Self.mixedNote[2...3].joined(separator: " "))
+        #expect(note.text == (Self.mixedNote[0...1] + Self.mixedNote[4...4]).joined(separator: " "))
+        #expect(note.rememberedTime == nil)
+        #expect(part.rememberedTime?.startDate == "1997-01-01")
+        #expect(part.rememberedTimeRequiresPrivacy)
+        #expect(part.duration > 0 && part.duration < note.duration)
+        #expect(part.metadataId != nil && part.metadataId != note.metadataId)
+        let memory = try #require(viewModel.dailyBiographyEntries.first { $0.memoryStoryId == part.id })
+        #expect(memory.combinedTranscript.contains("stole plums"))
+        // Each half is written once, from its own words only.
+        let requests = await writer.requests
+        // The backend rejects ids without a UUID version and variant.
+        let written = requests.flatMap { [$0.noteId, $0.transcriptArtifactId, $0.transcriptVersionId] }
+        let wellFormed = /[0-9A-F]{8}-[0-9A-F]{4}-[1-8][0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}/
+        #expect(written.allSatisfy { $0.uuidString.wholeMatch(of: wellFormed) != nil })
+        #expect(requests.filter { $0.sourceSegments.contains { $0.text.contains("stole plums") } }.map(\.noteId) == [part.id])
+        #expect(requests.first { $0.noteId == part.id }?.rememberedTime == .asSpoken)
+        let index = JournalDayContent.index(
+            stories: viewModel.stories, dailyEntries: viewModel.dailyBiographyEntries,
+            storyDayKeys: viewModel.storyDayKeys, recordedDayKeys: viewModel.recordedStoryDayKeys
+        )
+        #expect(index[capturedDay]?.recollections.map(\.id) == [part.id])
+        #expect(index[capturedDay]?.stories.map(\.id).contains(note.id) == true)
+
+        let partID = part.id
+        try #require(viewModel.rejoinNote(splitInto: part))
+        #expect(note.text == text)
+        #expect(!viewModel.stories.contains { $0.id == partID })
+        #expect(!viewModel.dailyBiographyEntries.contains { $0.memoryStoryId == partID })
+        #expect(try !fixture.context.fetch(FetchDescriptor<TranscriptArtifact>()).contains { $0.storyId == partID })
+        try await waitForRewrite {
+            viewModel.dailyBiographyEntries.first { $0.dayKey == capturedDay }?.combinedTranscript.contains("stole plums") == true
+        }
+        // An undone split is never made again.
+        #expect(await anchor.requests.count == 1)
+    }
+
+    @Test func rejoiningKeepsCorrectionsMadeToEitherPart() async throws {
+        let (fixture, note, part) = try await splitNote()
+        try SpeechRecognitionViewModel.applyUserCorrection("We stole cherries.", to: part, in: fixture.context)
+        let today = note.text
+        try NoteSplit.rejoin(note, in: fixture.context)
+        #expect(note.text == today + "\n\nWe stole cherries.")
+    }
+
+    @Test func deletingAMemoryErasesItsWordsFromTheRecordingItCameFrom() async throws {
+        let (fixture, note, part) = try await splitNote()
+        let viewModel = makeViewModel(for: fixture, connection: .unavailable, generator: RecordingBiographyGenerator(), anchorBackend: TestMemoryAnchorBackend(anchor: nil))
+        let today = note.text
+        try #require(viewModel.deleteStory(part))
+        #expect(note.text == today)
+        #expect(try !fixture.context.fetch(FetchDescriptor<TranscriptArtifact>()).contains { $0.rawText.contains("stole plums") })
+        let versions = try fixture.context.fetch(FetchDescriptor<TranscriptVersion>())
+        #expect(!versions.contains { $0.text.contains("stole plums") })
+        #expect(versions.filter { $0.storyId == note.id }.map(\.text) == [today])
+    }
+
+    @Test func deletingTheRecordingKeepsTheMemoryItHeld() async throws {
+        let (fixture, note, part) = try await splitNote()
+        let viewModel = makeViewModel(for: fixture, connection: .unavailable, generator: RecordingBiographyGenerator(), anchorBackend: TestMemoryAnchorBackend(anchor: nil))
+        try #require(viewModel.deleteStory(note))
+        #expect(viewModel.stories.contains { $0.id == part.id })
+        #expect(viewModel.recording(splitInto: part) == nil)
+        #expect(!viewModel.rejoinNote(splitInto: part))
+        #expect(try fixture.context.fetch(FetchDescriptor<TranscriptArtifact>()).first { $0.storyId == part.id }?.rawText == part.text)
+    }
+
+    @Test func anEditDuringTheLookupIsSplitFromTheNewWords() async throws {
+        let fixture = try makeFixture()
+        let note = Story(text: Self.mixedNote.joined(separator: " "), date: fixture.now, duration: 60, memoryAnchorState: .pending)
+        insertTranscribedNote(note, in: fixture.context)
+        let edited = TestMemoryAnchorBackend(passages: Self.plumStory) {
+            try SpeechRecognitionViewModel.applyUserCorrection("Only today.", to: note, in: fixture.context)
+        }
+        try await MemoryAnchorInference.finishPending(
+            in: fixture.context, profile: fixture.profile, backend: edited, isPermitted: { true }
+        )
+        #expect(note.text == "Only today.")
+        #expect(note.memoryAnchorState == .pending)
+        let next = TestMemoryAnchorBackend(anchor: MemoryAnchor.none)
+        try await MemoryAnchorInference.finishPending(
+            in: fixture.context, profile: fixture.profile, backend: next, isPermitted: { true }
+        )
+        #expect(await next.requests.map(\.sentences) == [["Only today."]])
+        #expect(note.memoryAnchorState == .done)
+    }
+
+    private func splitNote() async throws -> (fixture: DailyBiographyFixture, note: Story, part: Story) {
+        let fixture = try makeFixture()
+        let note = Story(text: Self.mixedNote.joined(separator: " "), date: fixture.now, duration: 60, memoryAnchorState: .pending)
+        insertTranscribedNote(note, in: fixture.context)
+        try await MemoryAnchorInference.finishPending(
+            in: fixture.context, profile: fixture.profile,
+            backend: TestMemoryAnchorBackend(passages: Self.plumStory), isPermitted: { true }
+        )
+        let part = try #require(NoteSplit.parts(of: note, in: fixture.context).first)
+        return (fixture, note, part)
     }
 
     @Test func coarseMemoriesAreIndependentOfDaysAndChaptersAndRewriteAfterEditing() async throws {
@@ -929,22 +1056,33 @@ private struct SuccessfulDailyBiographyGenerator: DailyEntryGenerationService {
 }
 
 private actor TestMemoryAnchorBackend: LoreBackendProcessingClient {
-    let anchor: MemoryAnchor?
+    /// Nil fails the lookup.
+    let passages: @Sendable ([String]) -> [MemoryPassage]?
     let beforeResponse: @MainActor @Sendable () async throws -> Void
     private(set) var requests: [MemoryAnchorRequest] = []
 
     init(anchor: MemoryAnchor?, beforeResponse: @escaping @MainActor @Sendable () async throws -> Void = {}) {
-        self.anchor = anchor
+        self.init(passages: { sentences in
+            guard let anchor else { return nil }
+            return anchor == .none ? [] : [MemoryPassage(firstSentence: 1, lastSentence: sentences.count, anchor: anchor)]
+        }, beforeResponse: beforeResponse)
+    }
+
+    init(
+        passages: @escaping @Sendable ([String]) -> [MemoryPassage]?,
+        beforeResponse: @escaping @MainActor @Sendable () async throws -> Void = {}
+    ) {
+        self.passages = passages
         self.beforeResponse = beforeResponse
     }
 
     func inferMemoryAnchor(_ request: MemoryAnchorRequest) async throws -> MemoryAnchorResponse {
         requests.append(request)
         try await beforeResponse()
-        guard let anchor else { throw LoreBackendProcessingError.transportUnavailable }
+        guard let memories = passages(request.sentences) else { throw LoreBackendProcessingError.transportUnavailable }
         return MemoryAnchorResponse(
             schemaVersion: request.schemaVersion, promptVersion: request.promptVersion,
-            jobId: request.jobId, requestId: "anchor-test", anchor: anchor,
+            jobId: request.jobId, requestId: "anchor-test", memories: memories,
             provenance: SuccessfulDailyBiographyGenerator.testProvenance
         )
     }

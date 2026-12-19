@@ -4,7 +4,7 @@ import {
   DailyEntryGenerationResponseSchema,
   GroundedJournalEntrySchema
 } from "../../contracts/daily-entry.js";
-import { MemoryAnchorSchema } from "../../contracts/memory-anchor.js";
+import { MemoryAnchorSchema, MemoryPassagesSchema } from "../../contracts/memory-anchor.js";
 import { z as reflectionZ } from "zod";
 
 const DailyEntryContentSchema = DailyEntryGenerationResponseSchema.omit({
@@ -84,6 +84,12 @@ export const FireworksDaySceneJsonSchema = z.toJSONSchema(
 export const FireworksMemoryAnchorOutputSchema = z.object({ anchor: MemoryAnchorSchema }).strict();
 
 export const FireworksMemoryAnchorJsonSchema = z.toJSONSchema(FireworksMemoryAnchorOutputSchema, {
+  target: "draft-7"
+});
+
+export const FireworksMemorySplitOutputSchema = z.object({ memories: MemoryPassagesSchema }).strict();
+
+export const FireworksMemorySplitJsonSchema = z.toJSONSchema(FireworksMemorySplitOutputSchema, {
   target: "draft-7"
 });
 

@@ -3,6 +3,8 @@ import SwiftUI
 struct MemoryWhenMenu: View {
     let story: Story
     let speechRecognizer: SpeechRecognitionViewModel
+    /// Called after this part went back into the note it was split from.
+    var onRejoin: () -> Void = {}
 
     @State private var yearSelection: YearSelection?
 
@@ -23,6 +25,12 @@ struct MemoryWhenMenu: View {
                 let current = story.rememberedTime.flatMap { MemoryAnchorResolver.year(of: $0.startDate) }
                 let selected = current.flatMap { options.years.contains($0) ? $0 : nil } ?? options.years.upperBound
                 yearSelection = YearSelection(years: options.years, selectedYear: selected)
+            }
+            if speechRecognizer.recording(splitInto: story) != nil {
+                Divider()
+                Button("Rejoin Original Note", systemImage: "arrow.triangle.merge") {
+                    if speechRecognizer.rejoinNote(splitInto: story) { onRejoin() }
+                }
             }
         } label: {
             Label("When", systemImage: "chevron.down")

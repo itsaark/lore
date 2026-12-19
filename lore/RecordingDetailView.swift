@@ -39,7 +39,7 @@ struct StoryDetailView: View {
                         .accessibilityLabel("Duration: \(story.formattedDuration)")
 
                     if currentStory.sourceKind == .note {
-                        MemoryWhenMenu(story: currentStory, speechRecognizer: speechRecognizer)
+                        MemoryWhenMenu(story: currentStory, speechRecognizer: speechRecognizer) { dismiss() }
                     }
                 }
 
@@ -295,7 +295,9 @@ extension View {
                 .accessibilityIdentifier("confirmDeleteVoiceNoteButton")
             Button("Cancel", role: .cancel) {}
         } message: { story in
-            if story.rememberedTime?.isCoarse == true {
+            if let context = story.modelContext, let parts = try? NoteSplit.parts(of: story, in: context), !parts.isEmpty {
+                Text("Its recording and transcript are removed. Other memories told in it stay, each with its own words.")
+            } else if story.rememberedTime?.isCoarse == true {
                 Text("This voice note, its memory, and its painting will be removed.")
             } else {
                 Text("Its recording and transcript are removed, and this day's story is rewritten without it.")

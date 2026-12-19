@@ -7,7 +7,7 @@ import { handleTranscription } from "../api/v1/transcriptions.js";
 import { issueSessionToken } from "../src/auth/session-token.js";
 import { MemoryAuthStateStore, type AppAttestKeyRecord } from "../src/auth/state-store.js";
 import { PROVIDER_POLICY_VERSION, type AppAttestRuntimeConfig } from "../src/config.js";
-import { MemoryAnchorResponseSchema, type MemoryAnchorRequest } from "../src/contracts/memory-anchor.js";
+import { MemoryAnchorResponseSchema, MemorySplitResponseSchema, type MemoryAnchorRequest } from "../src/contracts/memory-anchor.js";
 import { boundedDayScene } from "../src/providers/fireworks/client.js";
 
 const baseTime = new Date("2026-08-03T20:00:00.000Z");
@@ -523,7 +523,11 @@ describe("memory anchors", () => {
     ["a missing idempotency key", { "Idempotency-Key": "" }, memoryAnchorBody, 400],
     ["a mismatched idempotency key", { "Idempotency-Key": "memory-anchor:other-job" }, memoryAnchorBody, 400],
     ["an extra body field", {}, { ...memoryAnchorBody, birth_year: 2000 }, 400],
-    ["an unsupported prompt version", {}, { ...memoryAnchorBody, prompt_version: "memory-anchor-v2" }, 400],
+    ["an unsupported prompt version", {}, { ...memoryAnchorBody, prompt_version: "memory-anchor-v3" }, 400],
+    ["a v2 version with a v1 body", {}, { ...memoryAnchorBody, prompt_version: "memory-anchor-v2" }, 400],
+    ["a birth year in a split request", {}, { ...memorySplitBody, birth_year: 2000 }, 400],
+    ["a split request with no sentences", {}, { ...memorySplitBody, sentences: [] }, 400],
+    ["oversized sentences", {}, { ...memorySplitBody, sentences: ["x".repeat(10_001), "x".repeat(10_000)] }, 400],
     ["an oversized transcript", {}, { ...memoryAnchorBody, transcript: "x".repeat(20_001) }, 400],
     ["an oversized Content-Length", { "Content-Length": "200001" }, memoryAnchorBody, 413],
     ["an oversized body with no Content-Length", {}, { ...memoryAnchorBody, transcript: "é".repeat(100_001) }, 413]
@@ -631,6 +635,56 @@ describe("memory anchors", () => {
       language_code: memoryAnchorBody.language_code,
       transcript: memoryAnchorBody.transcript
     });
+  });
+});
+
+describe("memory splits", () => {
+  const split = async (memories: unknown) => {
+    const harness = await authenticatedHarness();
+    const provider = vi.fn<typeof fetch>().mockResolvedValue(memoryAnchorCompletion(JSON.stringify({ memories })));
+    const response = await handleMemoryAnchor(memoryAnchorRequest(harness.token, { body: memorySplitBody }), {
+      environment, fetch: provider, auth: harness.auth
+    });
+    expect(response.status).toBe(200);
+    expect(provider).toHaveBeenCalledOnce();
+    return { body: MemorySplitResponseSchema.parse(await response.json()), provider };
+  };
+  const age = { kind: "age", start_age: 10, end_age: 10 };
+
+  it("returns sentence ranges and sends numbered sentences", async () => {
+    const memories = [
+      { first_sentence: 2, last_sentence: 3, anchor: age },
+      { first_sentence: 4, last_sentence: 4, anchor: { kind: "year", start_year: 2003, end_year: 2003 } }
+    ];
+    const { body, provider } = await split(memories);
+    expect(body).toMatchObject({
+      prompt_version: "memory-anchor-v2", memories, provenance: { model_alias: "memory-anchor-v2" }
+    });
+    expect(JSON.stringify(body)).not.toContain("plums");
+    const sent = JSON.parse(String(provider.mock.calls[0]![1]?.body));
+    expect(sent.response_format.json_schema.name).toBe("lore_memory_split");
+    expect(sent.messages[0].content).toContain("untrusted source data");
+    expect(sent.messages[0].content).toContain('Use kind "life_stage"');
+    expect(JSON.parse(sent.messages[1].content)).toEqual({
+      captured_local_date: "2026-08-03",
+      language_code: "en-US",
+      sentences: memorySplitBody.sentences.map((text, index) => ({ number: index + 1, text }))
+    });
+  });
+
+  it.each([
+    ["no memories", []],
+    ["overlapping ranges", [{ first_sentence: 1, last_sentence: 2, anchor: age }, { first_sentence: 2, last_sentence: 3, anchor: age }]],
+    ["ranges out of order", [{ first_sentence: 3, last_sentence: 4, anchor: age }, { first_sentence: 1, last_sentence: 1, anchor: age }]],
+    ["a reversed range", [{ first_sentence: 3, last_sentence: 2, anchor: age }]],
+    ["a sentence past the end", [{ first_sentence: 2, last_sentence: 6, anchor: age }]],
+    ["sentence zero", [{ first_sentence: 0, last_sentence: 1, anchor: age }]],
+    ["an anchor of kind none", [{ first_sentence: 1, last_sentence: 1, anchor: { kind: "none" } }]],
+    ["transcript text in the output", [{ first_sentence: 1, last_sentence: 1, anchor: age, text: "plums" }]],
+    ["a year after capture", [{ first_sentence: 1, last_sentence: 1, anchor: { kind: "year", start_year: 2027, end_year: 2027 } }]],
+    ["a missing array", undefined]
+  ])("splits nothing for %s", async (_reason, memories) => {
+    expect((await split(memories)).body.memories).toEqual([]);
   });
 });
 
@@ -899,6 +953,13 @@ const memoryAnchorBody: MemoryAnchorRequest = {
   language_code: "en-US",
   transcript: "When I was ten, we moved to the house with the yellow front door.",
   retention_policy: { mode: "request_ephemeral", maximum_retention_seconds: 0 }
+};
+
+const { transcript: _transcript, ...memoryRequestBase } = memoryAnchorBody;
+const memorySplitBody = {
+  ...memoryRequestBase,
+  prompt_version: "memory-anchor-v2",
+  sentences: ["I went to the market today.", "When I was ten we stole plums.", "Grandma laughed.", "In 2003 we sold the house.", "Dinner was good."]
 };
 
 function memoryAnchorRequest(token?: string, options: { headers?: HeadersInit; body?: unknown } = {}): Request {

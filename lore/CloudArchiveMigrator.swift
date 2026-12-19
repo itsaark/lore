@@ -107,7 +107,8 @@ enum CloudArchiveMigrator {
                 rememberedTimeSource: value.rememberedTimeSource,
                 rememberedTimeIsPrivate: value.rememberedTimeIsPrivate,
                 rememberedTimeUpdatedAt: value.rememberedTimeUpdatedAt,
-                memoryAnchorState: value.memoryAnchorState
+                memoryAnchorState: value.memoryAnchorState,
+                splitFromStoryId: value.splitFromStoryId
             ))
         }
 
