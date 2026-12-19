@@ -188,7 +188,7 @@ struct StoryDetailView: View {
         .onAppear {
             editedText = currentStory.text
         }
-        .voiceNoteDeletionConfirmation(for: $noteToDelete) { note in
+        .voiceNoteDeletionConfirmation(for: $noteToDelete, speechRecognizer: speechRecognizer) { note in
             if speechRecognizer.deleteStory(note) { dismiss() }
         }
     }
@@ -256,51 +256,6 @@ private struct TranscriptSaveWave {
                     Button("Save") {}
                         .buttonStyle(.lorePill)
                 }
-            }
-        }
-    }
-}
-
-extension View {
-    func voiceNoteDeleteActions(_ requestDeletion: @escaping () -> Void) -> some View {
-        swipeActions(allowsFullSwipe: false) {
-            Button(action: requestDeletion) {
-                Label("Delete Voice Note", systemImage: "trash")
-            }
-            .tint(LoreTheme.attention)
-            .accessibilityIdentifier("deleteVoiceNoteButton")
-        }
-        .contextMenu {
-            Button(role: .destructive, action: requestDeletion) {
-                Label("Delete Voice Note", systemImage: "trash")
-            }
-            .accessibilityIdentifier("deleteVoiceNoteButton")
-        }
-    }
-
-    func voiceNoteDeletionConfirmation(
-        for note: Binding<Story?>,
-        onDelete: @escaping (Story) -> Void
-    ) -> some View {
-        confirmationDialog(
-            "Delete this voice note?",
-            isPresented: Binding(
-                get: { note.wrappedValue != nil },
-                set: { if !$0 { note.wrappedValue = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: note.wrappedValue
-        ) { story in
-            Button("Delete Voice Note", role: .destructive) { onDelete(story) }
-                .accessibilityIdentifier("confirmDeleteVoiceNoteButton")
-            Button("Cancel", role: .cancel) {}
-        } message: { story in
-            if let context = story.modelContext, let parts = try? NoteSplit.parts(of: story, in: context), !parts.isEmpty {
-                Text("Its recording and transcript are removed. Other memories told in it stay, each with its own words.")
-            } else if story.rememberedTime?.isCoarse == true {
-                Text("This voice note, its memory, and its painting will be removed.")
-            } else {
-                Text("Its recording and transcript are removed, and this day's story is rewritten without it.")
             }
         }
     }

@@ -60,7 +60,7 @@ struct MemoryJournalView: View {
                 }
             }
         }
-        .voiceNoteDeletionConfirmation(for: $noteToDelete) { speechRecognizer.deleteStory($0) }
+        .voiceNoteDeletionConfirmation(for: $noteToDelete, speechRecognizer: speechRecognizer) { speechRecognizer.deleteStory($0) }
         .onChange(of: stories.isEmpty) { _, empty in
             if empty { dismiss() }
         }

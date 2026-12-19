@@ -14,6 +14,7 @@ struct DayJournalView: View {
     @ObservedObject var speechRecognizer: SpeechRecognitionViewModel
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @Query private var photos: [DayPhoto]
     @Query private var illustrations: [DayIllustration]
     @State private var addItems: [PhotosPickerItem] = []
@@ -160,6 +161,12 @@ struct DayJournalView: View {
             Text(photoError ?? "")
         }
         .sensoryFeedback(.impact(weight: .light), trigger: savedPhotoCount)
+        .onChange(of: content == nil) { _, isGone in
+            // The day's last note was deleted and the day went with it.
+            guard isGone, photos.isEmpty else { return }
+            notesDestination = nil
+            dismiss()
+        }
         .accessibilityIdentifier("dayJournal_\(dayKey)")
     }
 
@@ -444,6 +451,7 @@ struct DayJournalView: View {
 
     private func title(for content: JournalDayContent?) -> String {
         if let title = content?.title { return title }
+        if content?.isUntranscribed == true { return "Not transcribed" }
         if content?.hasNotes == true { return "Still writing" }
         if content?.hasRecollections == true { return "Looking back" }
         return isToday ? "Today" : "A quiet day"
@@ -459,6 +467,8 @@ struct DayJournalView: View {
                     prose(story.biographyProse ?? "")
                 }
             }
+        } else if let content, content.isUntranscribed {
+            quietNote("Lore couldn’t transcribe \(noteCountText(content.noteCount)). Open it below to try again or delete it.")
         } else if let content, content.hasNotes {
             quietNote("Lore is still turning \(noteCountText(content.noteCount)) into this day's page.")
         } else if content?.hasRecollections == true {
@@ -658,7 +668,7 @@ private struct DayNotesView: View {
         .loreNavigationTitle(date.formatted(.dateTime.day().month(.wide)))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(LoreTheme.canvas, for: .navigationBar)
-        .voiceNoteDeletionConfirmation(for: $noteToDelete) { speechRecognizer.deleteStory($0) }
+        .voiceNoteDeletionConfirmation(for: $noteToDelete, speechRecognizer: speechRecognizer) { speechRecognizer.deleteStory($0) }
         .onChange(of: stories.isEmpty) { _, isEmpty in
             if isEmpty { dismiss() }
         }

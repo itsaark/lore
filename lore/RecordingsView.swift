@@ -60,7 +60,7 @@ struct StoriesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(false)
         .toolbarBackground(LoreTheme.canvas, for: .navigationBar)
-        .voiceNoteDeletionConfirmation(for: $noteToDelete) { speechRecognizer.deleteStory($0) }
+        .voiceNoteDeletionConfirmation(for: $noteToDelete, speechRecognizer: speechRecognizer) { speechRecognizer.deleteStory($0) }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Stories")

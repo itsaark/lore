@@ -829,9 +829,7 @@ class SpeechRecognitionViewModel: ObservableObject {
         }
 
         let dayKey = dayKey(for: savedStory)
-        let isLastNote = dayKey != nil && !stories.contains {
-            $0.id != savedStory.id && self.dayKey(for: $0) == dayKey
-        }
+        let isLastNote = isOnlyNoteOfItsDay(savedStory)
         do {
             try DailyBiographyJobRunner.deleteSupportData(
                 containing: savedStory.id,
@@ -881,6 +879,28 @@ class SpeechRecognitionViewModel: ObservableObject {
         loadStories()
         Task { await resumePendingDailyBiographyJobs() }
         return true
+    }
+
+    /// What deleting a note takes with it, for the confirmation to spell out.
+    func deletionEffect(of story: Story) -> VoiceNoteDeletionEffect {
+        if let modelContext, let parts = try? NoteSplit.parts(of: story, in: modelContext), !parts.isEmpty {
+            return .leavesSplitMemories
+        }
+        guard let dayKey = dayKey(for: story) else { return .removesMemory }
+        guard isOnlyNoteOfItsDay(story),
+              let date = JournalCalendar().date(forDayKey: dayKey) else { return .rewritesDay }
+        let photos = (try? modelContext?.fetchCount(FetchDescriptor<DayPhoto>(
+            predicate: #Predicate { $0.dayKey == dayKey }
+        ))) ?? 0
+        if photos > 0 { return .leavesPhotos }
+        // A day also stays for memories that were told on it.
+        let hasRecollections = stories.contains { $0.id != story.id && recordedStoryDayKeys[$0.id] == dayKey }
+        return hasRecollections ? .leavesRecollections : .removesDay(date)
+    }
+
+    private func isOnlyNoteOfItsDay(_ story: Story) -> Bool {
+        guard let dayKey = dayKey(for: story) else { return false }
+        return !stories.contains { $0.id != story.id && self.dayKey(for: $0) == dayKey }
     }
 
     private func dayKey(for story: Story) -> String? {

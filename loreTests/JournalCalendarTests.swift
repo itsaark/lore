@@ -146,6 +146,19 @@ struct JournalCalendarTests {
     }
 
     @MainActor
+    @Test func aDayIsUntranscribedOnlyWhenEveryNoteFailed() {
+        let calendar = isoCalendar()
+        let failed = Story(text: "", date: date("2026-10-29", hour: 9, in: calendar), duration: 10, processingStatus: "transcriptionFailed")
+        let waiting = Story(text: "", date: date("2026-10-29", hour: 10, in: calendar), duration: 10, processingStatus: "transcribing")
+        func day(_ stories: [Story]) -> JournalDayContent? {
+            JournalDayContent.index(stories: stories, dailyEntries: [], storyDayKeys: [:], calendar: calendar)["2026-10-29"]
+        }
+        #expect(day([failed])?.isUntranscribed == true)
+        #expect(day([failed, waiting])?.isUntranscribed == false)
+        #expect(day([]) == nil)
+    }
+
+    @MainActor
     @Test func dayContentGroupsEntriesAndUnconsolidatedNotes() {
         let calendar = isoCalendar()
         let consolidated = Story(text: "Morning.", date: date("2026-10-29", hour: 9, in: calendar), duration: 10, biographyProse: "Morning prose.")

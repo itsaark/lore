@@ -355,6 +355,12 @@ private struct ZoomableJournal: View {
             )
         }
         .simultaneousGesture(pinch)
+        .onChange(of: model.dayRowKeys) { previous, current in
+            // Deleting a day's last note removes the day, so the card moves on.
+            if let heroDayKey, previous.contains(heroDayKey), !current.contains(heroDayKey) {
+                self.heroDayKey = nil
+            }
+        }
         .sensoryFeedback(.selection, trigger: density)
     }
 
@@ -1207,6 +1213,7 @@ private struct DayListRow: View {
 
     private var title: String {
         if let title = content?.title { return title }
+        if content?.isUntranscribed == true { return "A voice note that couldn’t be transcribed" }
         if content?.hasNotes == true { return "Voice notes, still being written" }
         if content?.hasRecollections == true { return "Looking back" }
         return "A photo, no words yet"

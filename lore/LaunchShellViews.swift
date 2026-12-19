@@ -45,7 +45,7 @@ struct TranscriptArchiveView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(LoreTheme.canvas, for: .navigationBar)
         .accessibilityIdentifier("transcriptArchive")
-        .voiceNoteDeletionConfirmation(for: $noteToDelete) { speechRecognizer.deleteStory($0) }
+        .voiceNoteDeletionConfirmation(for: $noteToDelete, speechRecognizer: speechRecognizer) { speechRecognizer.deleteStory($0) }
     }
 }
 

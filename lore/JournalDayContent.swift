@@ -17,6 +17,14 @@ struct JournalDayContent {
     var entry: DailyBiographyEntry? { entries.first }
     var hasEntry: Bool { !entries.isEmpty || !draftStories.isEmpty }
     var hasNotes: Bool { !stories.isEmpty }
+    /// None of the day's notes could be transcribed, so no story is coming
+    /// unless one is retried.
+    var isUntranscribed: Bool {
+        !hasEntry && hasNotes && stories.allSatisfy {
+            $0.text.trimmed.isEmpty
+                && ["transcriptionFailed", "transcriptionCancelled"].contains($0.processingStatus)
+        }
+    }
     var hasRecollections: Bool { !recollections.isEmpty }
 
     var title: String? {

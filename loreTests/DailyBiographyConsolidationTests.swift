@@ -373,6 +373,7 @@ struct DailyBiographyConsolidationTests {
     @Test func deletingTheRecordingKeepsTheMemoryItHeld() async throws {
         let (fixture, note, part) = try await splitNote()
         let viewModel = makeViewModel(for: fixture, connection: .unavailable, generator: RecordingBiographyGenerator(), anchorBackend: TestMemoryAnchorBackend(anchor: nil))
+        #expect(viewModel.deletionEffect(of: note) == .leavesSplitMemories)
         try #require(viewModel.deleteStory(note))
         #expect(viewModel.stories.contains { $0.id == part.id })
         #expect(viewModel.recording(splitInto: part) == nil)
@@ -672,8 +673,20 @@ struct DailyBiographyConsolidationTests {
         try fixture.context.save()
 
         let viewModel = makeViewModel(for: fixture, connection: .unavailable)
+        #expect(viewModel.deletionEffect(of: fixture.currentStory) == .leavesPhotos)
+        fixture.context.delete(photo)
+        let date = try #require(JournalCalendar().date(forDayKey: day.dayKey))
+        #expect(viewModel.deletionEffect(of: fixture.currentStory) == .removesDay(date))
+        #expect(viewModel.deletionEffect(of: fixture.pastStories[0]) == .rewritesDay)
+        fixture.context.rollback()
         try #require(viewModel.deleteStory(fixture.currentStory))
 
+        #expect(JournalDayContent.index(
+            stories: viewModel.stories,
+            dailyEntries: viewModel.dailyBiographyEntries,
+            storyDayKeys: viewModel.storyDayKeys,
+            recordedDayKeys: viewModel.recordedStoryDayKeys
+        )[day.dayKey] == nil)
         #expect(!viewModel.dailyBiographyEntries.contains { $0.dayKey == day.dayKey })
         #expect(!viewModel.storyDayKeys.values.contains(day.dayKey))
         #expect(try fixture.context.fetch(FetchDescriptor<DayIllustration>()).isEmpty)
