@@ -316,25 +316,29 @@ struct RemoteProcessingPermissionView: View {
 
     /// What leaves the iPhone, said plainly. Shared with the onboarding alert
     /// so the two never drift apart.
-    static let processingSummary = "English notes are transcribed on your iPhone once its speech model has downloaded. Other languages, any English note the iPhone can’t transcribe, and the transcripts Lore writes your journal from are processed by Lore’s server and deleted right after. Reflect conversations stream live to Soniox for speech. Your journal syncs through your private iCloud."
+    static let processingSummary = "If English is the only language you speak, notes are transcribed on your iPhone once its speech model has downloaded. Otherwise, or if the iPhone can’t, they’re sent to Groq. Transcripts go to Fireworks AI to write your journal. Lore’s server passes these along and never stores them. For days without a photo, Fireworks writes a short scene description and is asked to leave out names and places. OpenAI paints a cover from it and may keep it for up to 30 days. Your journal syncs through your private iCloud."
 
     var body: some View {
         VStack(spacing: 0) {
-            Spacer()
+            // Scrolls when the disclosure outgrows the screen (large text sizes).
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 28) {
+                        Image(systemName: "lock")
+                            .font(.system(size: 28, weight: .light))
+                            .foregroundStyle(LoreTheme.secondaryInk)
+                            .accessibilityHidden(true)
 
-            VStack(spacing: 28) {
-                Image(systemName: "lock")
-                    .font(.system(size: 28, weight: .light))
-                    .foregroundStyle(LoreTheme.secondaryInk)
-                    .accessibilityHidden(true)
-
-                OnboardingHeadline(
-                    title: "Turn voice\ninto story",
-                    detail: Self.processingSummary
-                )
+                        OnboardingHeadline(
+                            title: "Turn voice\ninto story",
+                            detail: Self.processingSummary
+                        )
+                    }
+                    .padding(.vertical, 20)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-
-            Spacer()
 
             Button(action: onAllow) {
                 OnboardingButtonLabel(title: "Continue and allow processing")
