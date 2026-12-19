@@ -168,7 +168,7 @@ private struct LifeDialScreen: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 30
     @State private var motion: LifeDialMotion
     @State private var recordButtonFrame = CGRect.zero
 
@@ -338,7 +338,7 @@ private struct LifeDialScreen: View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .center, spacing: 5) {
                 Text(labels.title)
-                    .font(LoreTheme.display(min(titleSize, 56)))
+                    .loreDisplay(min(titleSize, 56))
                     .foregroundStyle(LoreTheme.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
@@ -627,7 +627,7 @@ private struct LifeDialRuler: View {
 
             if let label {
                 let text = Text(label)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 10.5, weight: .regular, design: .serif))
                     .foregroundStyle(LoreTheme.secondaryInk.opacity(layer.opacity * edge))
                 context.draw(text, at: CGPoint(x: x, y: baseline + 13))
             }

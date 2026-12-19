@@ -87,7 +87,7 @@ struct OnboardingView: View {
                     goBack()
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.body.weight(.semibold))
+                        .font(.body)
                         .foregroundStyle(LoreTheme.secondaryInk)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -356,7 +356,7 @@ private struct OnboardingHeadline: View {
     var body: some View {
         VStack(spacing: 16) {
             Text(title)
-                .font(LoreTheme.display(38))
+                .loreDisplay(27)
                 .foregroundStyle(LoreTheme.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -379,7 +379,6 @@ private struct OnboardingButtonLabel: View {
 
     var body: some View {
         Text(title)
-            .font(.headline)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 3)
     }

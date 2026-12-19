@@ -17,7 +17,7 @@ struct RootView: View {
             if !didCheckLegacyData {
                 VStack(spacing: 18) {
                     Text("Lore")
-                        .font(LoreTheme.display(44))
+                        .loreDisplay(30)
                         .foregroundStyle(LoreTheme.ink)
                     ProgressView()
                         .tint(LoreTheme.secondaryInk)
@@ -29,7 +29,7 @@ struct RootView: View {
             } else if let migrationError {
                 VStack(spacing: 14) {
                     Text("Lore could not load your local archive.")
-                        .font(LoreTheme.title())
+                        .loreTitle()
                         .foregroundStyle(LoreTheme.ink)
                         .multilineTextAlignment(.center)
                     Text(migrationError)
@@ -98,7 +98,7 @@ struct RootView: View {
 
             VStack(spacing: 12) {
                 Text(recoveryTitle)
-                    .font(LoreTheme.title(.title))
+                    .loreTitle()
                     .foregroundStyle(LoreTheme.ink)
                     .multilineTextAlignment(.center)
                 Text(recoveryDetail)
@@ -124,7 +124,7 @@ struct RootView: View {
             Button("This is my first Lore setup") {
                 showsFreshArchiveConfirmation = true
             }
-            .font(.footnote.weight(.medium))
+            .font(.footnote)
             .foregroundStyle(LoreTheme.secondaryInk)
         }
         .padding(28)

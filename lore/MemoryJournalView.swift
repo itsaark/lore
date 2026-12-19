@@ -74,7 +74,7 @@ struct MemoryJournalView: View {
         let isGenerating = speechRecognizer.generatingPaintingKeys.contains(key)
         return VStack(alignment: .leading, spacing: 24) {
             Text(entry?.title ?? "Still writing")
-                .font(LoreTheme.display(32))
+                .loreDisplay(24)
                 .foregroundStyle(LoreTheme.ink)
                 .accessibilityAddTraits(.isHeader)
 

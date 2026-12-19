@@ -13,7 +13,7 @@ struct TranscriptArchiveView: View {
             if stories.isEmpty {
                 VStack(spacing: 10) {
                     Text("No transcripts yet")
-                        .font(LoreTheme.title())
+                        .loreTitle()
                         .foregroundStyle(LoreTheme.ink)
                     Text("Finish a voice note to create your first transcript.")
                         .font(LoreTheme.caption(.body))
@@ -41,7 +41,7 @@ struct TranscriptArchiveView: View {
             }
         }
         .loreCanvas()
-        .navigationTitle("Raw Transcripts")
+        .loreNavigationTitle("Raw Transcripts")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(LoreTheme.canvas, for: .navigationBar)
         .accessibilityIdentifier("transcriptArchive")
@@ -69,7 +69,7 @@ struct TranscriptPreviewRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(story.formattedDate)
-                    .font(LoreTheme.eyebrow)
+                    .loreEyebrow()
                     .foregroundStyle(LoreTheme.secondaryInk)
 
                 Spacer(minLength: 8)

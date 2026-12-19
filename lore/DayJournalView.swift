@@ -77,13 +77,12 @@ struct DayJournalView: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
-                        .font(LoreTheme.eyebrow)
-                        .tracking(1.4)
+                        .loreEyebrow()
                         .foregroundStyle(LoreTheme.secondaryInk)
                         .accessibilityIdentifier("dayJournalDate")
 
                     Text(title(for: content))
-                        .font(LoreTheme.display(32))
+                        .loreDisplay(24)
                         .foregroundStyle(LoreTheme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -130,7 +129,7 @@ struct DayJournalView: View {
                         photoMenuItems(for: currentPhoto)
                     } label: {
                         Image(systemName: "ellipsis")
-                            .font(.body.weight(.semibold))
+                            .font(.body)
                             .foregroundStyle(LoreTheme.ink)
                     }
                     .accessibilityLabel("Photo options")
@@ -295,7 +294,7 @@ struct DayJournalView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "plus")
-                            .font(.caption.weight(.bold))
+                            .font(.caption)
                         Text("Add photo")
                         if !ordered.isEmpty {
                             Text("\(ordered.count)/\(DayPhotoStore.maximumPhotosPerDay)")
@@ -510,7 +509,7 @@ struct DayJournalView: View {
                         .foregroundStyle(LoreTheme.secondaryInk)
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
+                        .font(.caption)
                         .foregroundStyle(LoreTheme.tertiaryInk)
                 }
                 .contentShape(Rectangle())
@@ -656,7 +655,7 @@ private struct DayNotesView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .loreCanvas()
-        .navigationTitle(date.formatted(.dateTime.day().month(.wide)))
+        .loreNavigationTitle(date.formatted(.dateTime.day().month(.wide)))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(LoreTheme.canvas, for: .navigationBar)
         .voiceNoteDeletionConfirmation(for: $noteToDelete) { speechRecognizer.deleteStory($0) }

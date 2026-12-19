@@ -27,6 +27,7 @@ struct loreApp: App {
                 .modelContainer(modelContainer)
                 .environmentObject(cloudArchiveStatus)
                 .preferredColorScheme(.dark)
+                .fontDesign(.serif)
                 .tint(LoreTheme.ink)
         }
     }

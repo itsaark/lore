@@ -35,7 +35,7 @@ struct StoryBookView: View {
         }
         .scrollIndicators(.hidden)
         .loreCanvas()
-        .navigationTitle("Your story")
+        .loreNavigationTitle("Your story")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(LoreTheme.canvas, for: .navigationBar)
         .accessibilityIdentifier("storyBookView")
@@ -50,12 +50,12 @@ struct StoryBookView: View {
             NavigationLink(value: JournalRoute.day(chapter.dayKey)) {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Chapter \(number) · \(dateLabel(chapter.dayKey))")
-                        .font(LoreTheme.eyebrow)
+                        .loreEyebrow()
                         .foregroundStyle(LoreTheme.secondaryInk)
                         .textCase(.uppercase)
 
                     Text(chapter.title ?? (chapter.hasNotes ? "Still writing" : "Looking back"))
-                        .font(LoreTheme.display(30))
+                        .loreDisplay(23)
                         .foregroundStyle(LoreTheme.ink)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)

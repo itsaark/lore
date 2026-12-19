@@ -70,7 +70,7 @@ private struct MemoryYearPicker: View {
             .labelsHidden()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .loreCanvas()
-            .navigationTitle("Year")
+            .loreNavigationTitle("Year")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

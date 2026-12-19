@@ -28,7 +28,7 @@ struct StoriesView: View {
                         .accessibilityHidden(true)
 
                     Text("No Stories Yet")
-                        .font(LoreTheme.title(.title))
+                        .loreTitle()
                         .foregroundStyle(LoreTheme.ink)
 
                     Text("Speak your first story to begin your biography")
@@ -64,7 +64,7 @@ struct StoriesView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Stories")
-                    .font(LoreTheme.title(.headline))
+                    .loreTitle(.subheadline)
                     .foregroundStyle(LoreTheme.ink)
             }
         }
@@ -94,7 +94,6 @@ struct StoryRowView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Source transcript")
                             .font(.caption2)
-                            .fontWeight(.semibold)
                             .foregroundStyle(LoreTheme.secondaryInk)
 
                         Text(sourceTranscriptPreview)

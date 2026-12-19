@@ -19,12 +19,14 @@ enum LoreTheme {
     static let tileCornerRadius: CGFloat = 14
     static let cardCornerRadius: CGFloat = 22
 
+    /// Large numerals and text that keeps its own case. Headings use
+    /// `loreDisplay(_:)`, which adds the letterspaced capitals.
     static func display(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .bold, design: .serif)
+        .system(size: size, weight: .regular, design: .serif)
     }
 
     static func title(_ style: Font.TextStyle = .title2) -> Font {
-        .system(style, design: .serif).weight(.semibold)
+        .system(style, design: .serif)
     }
 
     static func caption(_ style: Font.TextStyle = .subheadline) -> Font {
@@ -32,8 +34,8 @@ enum LoreTheme {
     }
 
     static let body = Font.system(.body, design: .serif)
-    static let label = Font.footnote.weight(.semibold)
-    static let eyebrow = Font.caption.weight(.semibold)
+    static let label = Font.system(.footnote, design: .serif)
+    static let eyebrow = Font.system(.caption, design: .serif)
 }
 
 /// White capsule call-to-action used for the single primary action on a screen.
@@ -42,7 +44,9 @@ struct LorePillButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.semibold))
+            .font(LoreTheme.label)
+            .tracking(2)
+            .textCase(.uppercase)
             .padding(.horizontal, 22)
             .padding(.vertical, 13)
             .foregroundStyle(isProminent ? Color.black : LoreTheme.ink)
@@ -70,5 +74,41 @@ extension View {
     /// Applies the Lore canvas behind a full screen.
     func loreCanvas() -> some View {
         background(LoreTheme.canvas.ignoresSafeArea())
+    }
+
+    /// A navigation title in the serif. The system draws its own titles in
+    /// sans and ignores `fontDesign`, so the visible one is a toolbar item.
+    func loreNavigationTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .loreTitle(.subheadline)
+                        .foregroundStyle(LoreTheme.ink)
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+    }
+
+    /// A page heading in letterspaced capitals.
+    func loreDisplay(_ size: CGFloat) -> some View {
+        font(LoreTheme.display(size))
+            .tracking(size * 0.14)
+            .textCase(.uppercase)
+    }
+
+    /// A section heading in letterspaced capitals.
+    func loreTitle(_ style: Font.TextStyle = .title3) -> some View {
+        font(LoreTheme.title(style))
+            .tracking(2.6)
+            .textCase(.uppercase)
+    }
+
+    /// The small capitals line above a heading.
+    func loreEyebrow() -> some View {
+        font(LoreTheme.eyebrow)
+            .tracking(2)
+            .textCase(.uppercase)
     }
 }

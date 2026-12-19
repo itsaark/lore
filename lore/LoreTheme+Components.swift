@@ -29,8 +29,7 @@ struct LoreSectionHeader: View {
 
     var body: some View {
         Text(title.uppercased())
-            .font(LoreTheme.eyebrow)
-            .tracking(1.2)
+            .loreEyebrow()
             .foregroundStyle(LoreTheme.secondaryInk)
             .accessibilityAddTraits(.isHeader)
     }

@@ -166,7 +166,7 @@ struct ReflectHomeView: View {
 
                     VStack(spacing: 12) {
                         Text("Take a moment")
-                            .font(LoreTheme.display(38))
+                            .loreDisplay(27)
                             .foregroundStyle(LoreTheme.ink)
                             .multilineTextAlignment(.center)
 
@@ -214,7 +214,7 @@ struct ReflectHomeView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(action: dismissReflection) {
                             Image(systemName: "xmark")
-                                .font(.body.weight(.semibold))
+                                .font(.body)
                                 .foregroundStyle(LoreTheme.ink)
                         }
                         .accessibilityLabel("Close reflection")
@@ -271,7 +271,7 @@ struct ReflectionSessionView: View {
 
                     VStack(spacing: 16) {
                         Text(statusTitle)
-                            .font(LoreTheme.title(.title))
+                            .loreTitle()
                             .foregroundStyle(LoreTheme.ink)
                             .multilineTextAlignment(.center)
                             .contentTransition(.numericText())
@@ -320,7 +320,7 @@ struct ReflectionSessionView: View {
     private var callHeader: some View {
         HStack {
             Text("Reflection")
-                .font(LoreTheme.title(.headline))
+                .loreTitle(.subheadline)
                 .foregroundStyle(LoreTheme.ink)
 
             Spacer()
@@ -419,7 +419,7 @@ struct ReflectionSessionView: View {
                         .foregroundStyle(LoreTheme.secondaryInk)
 
                     Text("Review your reflection")
-                        .font(LoreTheme.display(30))
+                        .loreDisplay(23)
                         .foregroundStyle(LoreTheme.ink)
                         .multilineTextAlignment(.center)
 
@@ -448,7 +448,7 @@ struct ReflectionSessionView: View {
                         .accessibilityIdentifier("reflectionContinueButton")
 
                     Button("Discard reflection", role: .destructive, action: actions.discardReflection)
-                        .font(.footnote.weight(.medium))
+                        .font(.footnote)
                         .foregroundStyle(LoreTheme.secondaryInk)
                         .padding(.top, 6)
                         .accessibilityIdentifier("reflectionDiscardButton")
@@ -484,7 +484,7 @@ struct ReflectionSessionView: View {
                         .foregroundStyle(LoreTheme.ink)
 
                     Text("Added to Biography")
-                        .font(LoreTheme.display(34))
+                        .loreDisplay(25)
                         .foregroundStyle(LoreTheme.ink)
                         .multilineTextAlignment(.center)
 
@@ -582,7 +582,7 @@ private struct CallControlButton: View {
                     }
 
                 Text(title)
-                    .font(.caption.weight(.medium))
+                    .font(.caption)
                     .foregroundStyle(LoreTheme.secondaryInk)
             }
             .frame(width: 76)
@@ -606,7 +606,7 @@ private struct CallProgressControl: View {
                 }
 
             Text(title)
-                .font(.caption.weight(.medium))
+                .font(.caption)
                 .foregroundStyle(LoreTheme.secondaryInk)
         }
         .frame(width: 76)
@@ -626,8 +626,7 @@ private struct ReflectionTurnBubble: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(turn.speaker.name.uppercased())
-                    .font(LoreTheme.eyebrow)
-                    .tracking(1.2)
+                    .loreEyebrow()
                     .foregroundStyle(LoreTheme.secondaryInk)
 
                 Text(turn.text)

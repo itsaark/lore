@@ -21,14 +21,14 @@ struct SettingsHomeView: View {
                 Section {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Settings")
-                            .font(LoreTheme.display(40))
+                            .loreDisplay(28)
                             .foregroundStyle(LoreTheme.ink)
                             .accessibilityAddTraits(.isHeader)
 
                         Spacer()
 
                         Button("Done") { dismiss() }
-                            .font(.body.weight(.semibold))
+                            .font(.body)
                             .foregroundStyle(LoreTheme.ink)
                             .buttonStyle(.borderless)
                             .accessibilityIdentifier("settingsDoneButton")
@@ -139,7 +139,7 @@ struct SettingsHomeView: View {
                             SettingsRowLabel(title: "Open iPhone Settings", systemImage: "gearshape")
                             Spacer(minLength: 8)
                             Image(systemName: "arrow.up.right")
-                                .font(.footnote.weight(.semibold))
+                                .font(.footnote)
                                 .foregroundStyle(LoreTheme.tertiaryInk)
                                 .accessibilityHidden(true)
                         }
@@ -448,7 +448,7 @@ struct VocabularyView: View {
             if isReplacementMode {
                 HStack(spacing: 12) {
                     Image(systemName: "arrow.right")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.subheadline)
                         .foregroundStyle(LoreTheme.secondaryInk)
 
                     TextField("Replace with", text: $replacement)
@@ -494,7 +494,7 @@ struct VocabularyView: View {
     private var emptyState: some View {
         VStack(spacing: 9) {
             Text("No vocabulary")
-                .font(LoreTheme.title())
+                .loreTitle()
                 .foregroundStyle(LoreTheme.ink)
 
             Text("Add names, phrases, or a replacement to improve future transcripts.")
@@ -589,10 +589,9 @@ private struct VocabularyEntryRow: View {
                         Text(entry.phrase)
                             .foregroundStyle(LoreTheme.secondaryInk)
                         Image(systemName: "arrow.right")
-                            .font(.caption.weight(.bold))
+                            .font(.caption)
                             .foregroundStyle(LoreTheme.tertiaryInk)
                         Text(replacement)
-                            .fontWeight(.semibold)
                             .foregroundStyle(LoreTheme.ink)
                     }
                     .font(LoreTheme.body)
@@ -640,7 +639,7 @@ private struct SettingsNavigationLabel: View {
 
             if let badge {
                 Text(badge)
-                    .font(.caption2.weight(.bold))
+                    .font(.caption2)
                     .tracking(1)
                     .foregroundStyle(LoreTheme.secondaryInk)
                     .padding(.horizontal, 7)
@@ -700,7 +699,7 @@ private extension View {
         toolbar {
             ToolbarItem(placement: .principal) {
                 Text(title)
-                    .font(LoreTheme.title(.headline))
+                    .loreTitle(.subheadline)
                     .foregroundStyle(LoreTheme.ink)
                     .accessibilityAddTraits(.isHeader)
             }

@@ -46,7 +46,7 @@ struct StoryDetailView: View {
                 if let biographyProse = displayContent.biographyDetailText {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Journal Entry")
-                            .font(LoreTheme.title())
+                            .loreTitle()
                             .foregroundStyle(LoreTheme.ink)
                             .accessibilityAddTraits(.isHeader)
 
@@ -166,7 +166,7 @@ struct StoryDetailView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Story")
-                    .font(LoreTheme.title(.headline))
+                    .loreTitle(.subheadline)
                     .foregroundStyle(LoreTheme.ink)
             }
             ToolbarItem(placement: .navigationBarTrailing) {

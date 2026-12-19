@@ -463,7 +463,7 @@ private struct ZoomableJournal: View {
                 switch item {
                 case let .monthHeader(title, _):
                     Text(title)
-                        .font(LoreTheme.title(.title2))
+                        .loreTitle()
                         .foregroundStyle(LoreTheme.ink)
                         .padding(.bottom, 16)
                         .accessibilityAddTraits(.isHeader)
@@ -535,7 +535,7 @@ private struct JournalEmptyState: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Your story starts today.")
-                .font(LoreTheme.display(34))
+                .loreDisplay(25)
                 .foregroundStyle(LoreTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Tap the button below and tell Lore about your day. It becomes a page of your life.")
@@ -711,7 +711,7 @@ private struct JournalHeader: View {
 
     private static let lifeSymbol = UIImage(systemName: "dial.low") == nil ? "timeline.selection" : "dial.low"
 
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 30
 
     private var title: String {
         switch layout {
@@ -739,7 +739,7 @@ private struct JournalHeader: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(LoreTheme.display(min(titleSize, 64)))
+                    .loreDisplay(min(titleSize, 64))
                     .foregroundStyle(LoreTheme.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -910,7 +910,7 @@ private struct WeekDayTile: View {
                     DayPhotoImage(cover: cover)
                         .overlay(alignment: .bottom) {
                             Text(state.day.date.formatted(.dateTime.weekday(.abbreviated)))
-                                .font(.caption2.weight(.semibold))
+                                .font(.caption2)
                                 .foregroundStyle(.white)
                                 .padding(.bottom, 7)
                                 .frame(maxWidth: .infinity)
@@ -938,14 +938,14 @@ private struct WeekDayTile: View {
 
             VStack(spacing: 1) {
                 Text(state.day.date.formatted(.dateTime.month(.abbreviated)))
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 10, weight: .regular))
                     .foregroundStyle(LoreTheme.secondaryInk)
                 Text(state.day.date.formatted(.dateTime.day()))
                     .font(LoreTheme.display(22))
                     .foregroundStyle(LoreTheme.ink)
                     .minimumScaleFactor(0.7)
                 Text(state.day.date.formatted(.dateTime.weekday(.abbreviated)))
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 10, weight: .regular))
                     .foregroundStyle(LoreTheme.secondaryInk)
                 Circle()
                     .fill(LoreTheme.ink)
@@ -971,14 +971,14 @@ private struct MonthGrid: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(model.calendar.monthTitle(for: month.firstDate))
-                .font(LoreTheme.title(.title2))
+                .loreTitle()
                 .foregroundStyle(LoreTheme.ink)
                 .accessibilityAddTraits(.isHeader)
 
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(Array(model.calendar.orderedWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption2)
                         .foregroundStyle(LoreTheme.tertiaryInk)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
@@ -1016,7 +1016,7 @@ private struct MonthDayCell: View {
                     DayPhotoImage(cover: cover)
                         .overlay(alignment: .bottomLeading) {
                             Text(state.day.date.formatted(.dateTime.day()))
-                                .font(.caption2.weight(.bold))
+                                .font(.caption2)
                                 .foregroundStyle(.white)
                                 .shadow(color: .black.opacity(0.6), radius: 3)
                                 .padding(5)
@@ -1026,7 +1026,7 @@ private struct MonthDayCell: View {
                         shape.fill(state.hasContent ? LoreTheme.raisedSurface : LoreTheme.surface.opacity(0.6))
                         VStack(spacing: 4) {
                             Text(state.day.date.formatted(.dateTime.day()))
-                                .font(.system(size: 15, weight: state.hasContent ? .bold : .regular, design: .serif))
+                                .font(.system(size: 15, weight: .regular, design: .serif))
                                 .foregroundStyle(state.hasContent ? LoreTheme.ink : LoreTheme.tertiaryInk)
                             Circle()
                                 .fill(LoreTheme.ink)
@@ -1091,7 +1091,7 @@ private struct DayHeroCard: View {
                             .lineLimit(2)
                     }
                     Text(day.date.formatted(.dateTime.weekday(.abbreviated).day()))
-                        .font(LoreTheme.display(40))
+                        .loreDisplay(28)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -1164,7 +1164,7 @@ private struct DayHeroCard: View {
                     select(weekDay.dayKey)
                 } label: {
                     Text(weekDay.date.formatted(.dateTime.day()))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 11, weight: .regular))
                         .monospacedDigit()
                         .foregroundStyle(isSelected ? Color.black : .white.opacity(state.isFuture ? 0.35 : 0.9))
                         .frame(width: 24, height: 24)
@@ -1238,7 +1238,7 @@ private struct DayListRow: View {
                         .lineLimit(1)
 
                         Text(title)
-                            .font(LoreTheme.title(.headline))
+                            .font(LoreTheme.title(.headline).weight(.regular))
                             .foregroundStyle(content?.title == nil ? LoreTheme.secondaryInk : LoreTheme.ink)
                             .lineLimit(1)
                             .padding(.leading, 14)
@@ -1386,7 +1386,7 @@ private struct CaptureSideButton<Icon: View>: View {
         .buttonStyle(CaptureSideButtonStyle())
         .overlay(alignment: .bottom) {
             Text(title)
-                .font(.caption2.weight(.semibold))
+                .font(.caption2)
                 .foregroundStyle(LoreTheme.secondaryInk)
                 .lineLimit(1)
                 .fixedSize()
@@ -1431,7 +1431,7 @@ private struct TodayCaptureButton: View {
                 DayPhotoImage(photo: photo)
             } else {
                 Text(dayNumber)
-                    .font(.system(size: 22, weight: .bold, design: .serif))
+                    .font(.system(size: 22, weight: .regular, design: .serif))
                     .foregroundStyle(LoreTheme.ink)
             }
         }

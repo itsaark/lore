@@ -44,7 +44,7 @@ struct BacklinkRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: "arrow.turn.down.right")
-                .font(.caption.weight(.semibold))
+                .font(.caption)
                 .foregroundStyle(LoreTheme.tertiaryInk)
                 .accessibilityHidden(true)
             Text(text)

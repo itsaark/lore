@@ -338,7 +338,7 @@ struct DayPhotoViewer: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
+                        .font(.body)
                         .foregroundStyle(.white)
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(Color.white.opacity(0.16)))
