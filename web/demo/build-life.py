@@ -1,4 +1,4 @@
-import json
+import json, pathlib
 # Fictional sample life shared by the app's debug demo mode and the website.
 P={"name":"June","hometown":"Duluth, Minnesota","birthYear":1990,"pronouns":"she","today":"2026-12-20"}
 D=[]
@@ -10,7 +10,7 @@ M=[]
 day("2026-12-20","photo","The Last Box",
 "June had put off the last box for seven years. It sat in the hall closet with her mother's handwriting on the lid: KITCHEN, MISC.\n\nOn Sunday, with Otis asleep and the rain steady, she finally cut the tape. Inside were the blue mixing bowl, a church cookbook with its spine gone, and forty-one recipe cards held by a rubber band that snapped when she touched it.\n\nWren sorted the cards by how stained they were. The dirtiest, she decided, must be the best. She was right. It was the cardamom bread, and in the corner, in pencil, June's mother had written, \"June likes the end piece.\"\n\nJune read it twice. Then she got out the flour.",
 "Old stained handwritten recipe cards fanned on a worn wooden kitchen table beside a chipped blue mixing bowl, rainy window light, a child's small hand reaching for one card",
-"Okay, so. I opened the last box today. The kitchen one. It's been in the hall closet for, what, seven years. Otis was down for his nap and I just thought, fine, today. And it was the blue bowl, and the church cookbook, and all her recipe cards with this rubber band that basically disintegrated. Wren sorted them by how dirty they were, because the dirtiest one must be the best one. Which, honestly, correct. It was the cardamom bread. And in the corner, in pencil, Mom wrote, June likes the end piece. I had to read it twice. So, yeah. We made the bread.")
+"Okay, so. It’s Sunday, it’s been raining all day, Otis was down for his nap, and I finally opened the last box. The one in the hall closet. It’s got Mom’s handwriting on the lid, kitchen, misc. I’ve been putting it off for, what, seven years. So I cut the tape, and there’s the blue mixing bowl, and the church cookbook, the spine’s completely gone, and forty-one recipe cards. I counted. The rubber band just snapped when I touched it. And Wren sorted them by how stained they were, because the dirtiest one must be the best one. Which, honestly, correct. It was the cardamom bread. And in the corner, in pencil, Mom wrote, June likes the end piece. I had to read it twice. So, yeah. I got the flour out.")
 day("2026-12-19","photo","Snow, Almost",
 "The forecast had promised snow, and Wren had slept in her mittens to be ready for it. By seven there was only frost, thin as sugar on the porch rail.\n\nShe was furious for about four minutes. Then she found that the frost would take a fingerprint. She did the whole rail, one print at a time, and signed it at the end.",
 "Frost on a wooden porch rail with small child's fingerprints pressed into it, a child's mittened hand at the edge, pale blue dawn light")
@@ -80,7 +80,7 @@ mem("bread","2026-12-20","year","1994-01-01","1994-12-31","Flour on the Radio",
 mem("boats","2026-12-17","year","1998-01-01","1998-12-31","Waving at the Right Boat",
 "The summer June was eight, her mother drove her down to the canal whenever her father's boat was due. They would hear it before they saw it. The bridge went up, the horn answered, and seven hundred feet of rust-colored steel slid past, close enough to touch.\n\nSomewhere on that deck was her father. From the pier they all looked alike, so June waved at every man until one of them took off his hat.\n\nYears later he told her that the whole crew used to do it. They all took off their hats. None of them wanted her to have waved at the wrong one.",
 "A little girl and her mother seen from behind on a stone pier waving at an enormous rust-red ore freighter passing through a ship canal beneath a steel lift bridge, summer evening light",
-"When I was eight, so that'd be '98, Mom used to drive me down to the canal when Dad's boat was coming in. You'd hear the horn first. And then it's right there, it's seven hundred feet long, and you could practically touch it. And I couldn't tell which one was him. So I waved at everybody until somebody took his hat off. And he told me, like, years later, that they all did it. The whole crew took their hats off. Because nobody wanted me to think I'd waved at the wrong guy.")
+"The summer I was eight, so that’d be ’98, Mom used to drive me down to the canal whenever Dad’s boat was due. You’d hear it before you saw it. Then the bridge goes up, and the horn answers, and here’s this seven hundred feet of rust-colored steel going right past you, like, you could practically touch it. And I knew he was on the deck somewhere, but from the pier they all looked the same. So I just waved at everybody until one of them took his hat off. And years later he told me they all did it. The whole crew. They all took their hats off, because nobody wanted me to have waved at the wrong guy.")
 mem("car","2026-12-08","year","2006-01-01","2006-12-31","A Car with One Door",
 "At sixteen June bought a car for four hundred dollars. Only the passenger door opened. All that winter she climbed in across the seat, and so did everyone she loved.",
 "An old small hatchback parked on a snowy hillside street above a great lake at dusk, its passenger door open, warm light inside",
@@ -104,7 +104,7 @@ mem("wedding","2026-12-08","year","2018-01-01","2018-12-31","Married on a Tuesda
 mem("voicemail","2026-12-20","month","2019-11-01","2019-11-30","Eleven Seconds",
 "June's mother died in November of 2019, five months before Wren was born. She had known about the baby. She had already started on a blanket.\n\nWhat was left of her voice was a voicemail eleven seconds long. \"It's only me,\" it began. \"Nothing important.\" She wanted to know if June still had the blue bowl.\n\nJune has played it more times than she could count. It is why she talks to Lore now, most nights, after the dishes. She would like her own children to have more than eleven seconds.",
 "A half-finished knitted baby blanket on an armchair by a window, late November light, bare trees outside, an empty cup on the sill",
-"Mom died in November, 2019. Wren was born in April. She knew, though. She'd started a blanket. And I have one voicemail. It's eleven seconds. She goes, it's only me, nothing important, do you still have the blue bowl. And that's it. That's all I've got of her voice. So I guess that's why I do this. I want them to have more than eleven seconds.")
+"Mom died in November, 2019. Five months before Wren was born. She knew about the baby, though. She’d already started a blanket. And what I have left of her voice is one voicemail. It’s eleven seconds. She goes, it’s only me, nothing important, and then she wants to know if I’ve still got the blue bowl. That’s it. I’ve played it more times than I could count. So I guess that’s why I talk to this thing, most nights, after the dishes. I’d like my kids to have more than eleven seconds.")
 mem("wren","2026-12-01","month","2020-04-01","2020-04-30","Wren, 4:12 a.m.",
 "The hospital was very quiet that spring. Wren arrived at 4:12 in the morning, furious and perfectly well. Through the window, the first birds had already started, and so they had her name.",
 "A hospital window at dawn in spring with a swaddled newborn in a bassinet, blossoming branches and small birds outside, soft pink and blue light",
@@ -115,5 +115,5 @@ def curl(t):
     return re.sub(r"(^|\s)'(?=\d\d\b)",r"\1’",t).replace("'","’")
 for x in D+M:
     for k in("title","prose","transcript"): x[k]=curl(x[k])
-json.dump(dict(profile=P,days=D,memories=M),open("life.json","w"),indent=1,ensure_ascii=False)
+json.dump(dict(profile=P,days=D,memories=M),open(pathlib.Path(__file__).with_name("life.json"),"w"),indent=1,ensure_ascii=False)
 print(len(D),len(M))
