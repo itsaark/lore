@@ -180,11 +180,32 @@ class SpeechRecognitionViewModel: ObservableObject {
     
     // MARK: - Public Methods
     
+    #if DEBUG && targetEnvironment(simulator)
+    private var isDemo = false
+
+    /// Read a snapshot without attaching the recorder or scheduling any work.
+    func loadDemoStories(in context: ModelContext, profile: UserProfile, recording: Bool) {
+        isDemo = true
+        userProfile = profile
+        modelContext = context
+        loadStories()
+        modelContext = nil
+        isAuthorized = true
+        isRecording = recording
+    }
+    #endif
+
     /// Toggles recording state
     func toggleRecording(
         answering question: DailyQuestionPresentation? = nil,
         remembering time: @autoclosure () -> RememberedTime? = nil
     ) {
+        #if DEBUG && targetEnvironment(simulator)
+        if isDemo {
+            isRecording.toggle()
+            return
+        }
+        #endif
         if isRecording {
             stopRecording()
         } else {
@@ -1289,6 +1310,9 @@ class SpeechRecognitionViewModel: ObservableObject {
     /// frame. Nil when not recording.
     func voiceGlowAudio() -> VoiceGlowAudio? {
         guard isRecording else { return nil }
+        #if DEBUG && targetEnvironment(simulator)
+        if isDemo { return DemoLife.audio() }
+        #endif
         return captureEngine?.currentAudio()
     }
 

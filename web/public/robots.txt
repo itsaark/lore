@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://abiographer.com/sitemap-index.xml

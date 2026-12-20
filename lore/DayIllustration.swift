@@ -361,6 +361,12 @@ enum DayIllustrationRunner {
         return try !context.fetch(descriptor).isEmpty
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    static func demoFingerprint(for entry: DailyBiographyEntry) -> String {
+        fingerprint(for: entry)
+    }
+    #endif
+
     private static func fingerprint(for entry: DailyBiographyEntry) -> String {
         let source = "\(DayIllustrationGenerationRequest.currentPromptVersion)|\(entry.sourceFingerprint)"
         return SHA256.hash(data: Data(source.utf8)).map { String(format: "%02x", $0) }.joined()

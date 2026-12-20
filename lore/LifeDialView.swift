@@ -681,10 +681,15 @@ private final class LifeDialMotion {
 
     init(dial: LifeDial) {
         self.dial = dial
-        let initial = LifeDial.Selection(level: .month, index: dial.lastIndex(at: .month))
+        var initial = LifeDial.Selection(level: .month, index: dial.lastIndex(at: .month))
+        #if DEBUG && targetEnvironment(simulator)
+        if let target = DemoLife.current?.dialTarget {
+            initial = LifeDial.Selection(level: target.level, index: dial.index(of: target.date, at: target.level))
+        }
+        #endif
         selection = initial
         position = initial.center
-        frame = Frame(current: Layer(level: .month, position: initial.center, scale: 1, opacity: 1), previous: nil, wake: 0.25)
+        frame = Frame(current: Layer(level: initial.level, position: initial.center, scale: 1, opacity: 1), previous: nil, wake: 0.25)
     }
 
     func start(reduceMotion: Bool) {

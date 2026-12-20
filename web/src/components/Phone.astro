@@ -1,0 +1,18 @@
+---
+import { Picture } from 'astro:assets'
+interface Props { screen: ImageMetadata; alt: string }
+const { screen, alt } = Astro.props
+---
+<div class="phone">
+  <Picture src={screen} alt={alt} formats={['avif','webp']} widths={[320,540,800]} sizes="(max-width: 600px) 46vw, 260px" quality={90}/>
+</div>
+<style>
+  .phone {
+    width: min(36%, 260px);
+    border: 5px solid var(--ink);
+    border-radius: 15% / 7%;
+    overflow: hidden;
+    background: var(--ink);
+  }
+  .phone :global(img) { width: 100%; height: auto; }
+</style>

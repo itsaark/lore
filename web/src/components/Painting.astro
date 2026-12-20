@@ -1,0 +1,8 @@
+---
+import { Picture } from 'astro:assets'
+import { paintings } from '../journal'
+interface Props { entry: { image: string; scene: string } }
+const { entry } = Astro.props
+const image = await paintings['../demo/images/' + entry.image]?.()
+---
+{image && <Picture src={image} alt={entry.scene} formats={['avif','webp']} widths={[360,560,840,1100]} sizes="(max-width: 760px) 90vw, 410px"/>}

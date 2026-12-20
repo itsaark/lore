@@ -1,0 +1,5 @@
+---
+import { testflightUrl } from '../config'
+const style = Astro.props.header ? 'caps' : 'caps button'
+---
+{testflightUrl ? <a class={style} href={testflightUrl}>Join the beta</a> : <span class={style}>Coming soon to TestFlight</span>}

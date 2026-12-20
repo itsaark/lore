@@ -6,7 +6,7 @@ Lore is a privacy-first iPhone journal that turns voice notes into a private iCl
 
 - `lore/`, `lore.xcodeproj`, `loreTests/`, `loreUITests/`: the iOS application and tests
 - `backend/`: the request-ephemeral Lore Processing API, deployed independently to Vercel
-- `web/`: reserved for the future public website and account portal; it should be a separate Vercel project when created
+- `web/`: the public website at abiographer.com, an Astro static site on Cloudflare Workers
 - `architecture.md`: system architecture and product boundaries
 - `backend-delivery-plan.md`: requirements, acceptance criteria, and verification gates for remote processing
 - `production-runbook.md`: Production-only deployment, verification, rotation, rollback, and incident procedures
@@ -30,11 +30,9 @@ Create Vercel projects by importing this GitHub repository. Do not create a disc
 
 The API project owns only API domains and server-side secrets. See `backend/README.md` for environment variables and verification commands.
 
-### Website (future)
+## Website
 
-Create `web/` as a Next.js application when the landing page work starts. Import the same GitHub repository into a second Vercel project with `web` as its root directory. That project should own the public website domain, authentication UI, and eventual account-management experience; it must not expose Fireworks, Groq, or other backend-only inference credentials.
-
-The public website and API should remain separate Vercel projects even if both live in this repository. This preserves independent deployments, environment scopes, domains, observability, and rollback.
+`web/` is an Astro static site deployed to Cloudflare Workers as `lore-web`. It has its own deploy command and holds no backend credentials. See `web/README.md`.
 
 ## Production remote processing
 

@@ -738,6 +738,16 @@ enum DailyBiographyJobRunner {
         return dateComponents.date
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    static func demoSource(dayKey: String, story: Story, artifact: TranscriptArtifact, version: TranscriptVersion)
+        throws -> (calendarDate: Date, fingerprint: String) {
+        guard let date = calendarDate(for: dayKey) else { throw CocoaError(.fileReadCorruptFile) }
+        let source = Source(story: story, artifact: artifact, version: version, timezone: .current)
+        let key = BiographyIdentity.key(dayKey: dayKey, memoryStoryId: story.rememberedTime == nil ? nil : story.id)
+        return (date, fingerprint(key: key, sources: [source], memoryTime: story.rememberedTime))
+    }
+    #endif
+
     private static func fingerprint(key: String, sources: [Source], memoryTime: RememberedTime?) -> String {
         var components = [key]
         if let memoryTime {

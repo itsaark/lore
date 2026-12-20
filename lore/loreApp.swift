@@ -15,6 +15,15 @@ struct loreApp: App {
 
     init() {
         do {
+            #if DEBUG && targetEnvironment(simulator)
+            if let demo = DemoLife.current {
+                modelContainer = demo.container
+                _cloudArchiveStatus = StateObject(wrappedValue: CloudArchiveStatusMonitor(
+                    accountStatusProvider: DemoLife.OfflineAccount(), startsImmediately: false
+                ))
+                return
+            }
+            #endif
             modelContainer = try LoreModelContainer.make()
         } catch {
             fatalError("Failed to create model container: \(error)")
@@ -23,12 +32,25 @@ struct loreApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            root
                 .modelContainer(modelContainer)
                 .environmentObject(cloudArchiveStatus)
                 .preferredColorScheme(.dark)
                 .fontDesign(.serif)
                 .tint(LoreTheme.ink)
         }
+    }
+
+    @ViewBuilder
+    private var root: some View {
+        #if DEBUG && targetEnvironment(simulator)
+        if let demo = DemoLife.current {
+            demo.home
+        } else {
+            RootView()
+        }
+        #else
+        RootView()
+        #endif
     }
 }

@@ -4,6 +4,10 @@ import SwiftUI
 enum JournalRoute: Hashable {
     case day(String)
     case story
+    #if DEBUG && targetEnvironment(simulator)
+    case demoMemory(UUID)
+    case demoTranscript(Story)
+    #endif
 }
 
 /// The calendar-first home: this week's photos and days, earlier weeks or
@@ -37,6 +41,12 @@ struct JournalHomeView: View {
         self.reflectionBackend = reflectionBackend
         self.openedFromLink = openedFromLink
         _showsSettings = State(initialValue: opensSettings)
+        #if DEBUG && targetEnvironment(simulator)
+        if let demo = DemoLife.current {
+            _path = State(initialValue: demo.path)
+            _showsLifeDial = State(initialValue: demo.dialTarget != nil)
+        }
+        #endif
     }
 
     private var showsSupportMessage: Bool {
@@ -69,7 +79,12 @@ struct JournalHomeView: View {
                         storyDayKeys: speechRecognizer.storyDayKeys,
                         recordedDayKeys: speechRecognizer.recordedStoryDayKeys,
                         today: today,
-                        openSettings: { showsSettings = true },
+                        openSettings: {
+                            #if DEBUG && targetEnvironment(simulator)
+                            guard DemoLife.current == nil else { return }
+                            #endif
+                            showsSettings = true
+                        },
                         openLife: { showsLifeDial = true }
                     )
                     .equatable()
@@ -118,6 +133,12 @@ struct JournalHomeView: View {
                     DayJournalView(dayKey: dayKey, speechRecognizer: speechRecognizer)
                 case .story:
                     StoryBookView(speechRecognizer: speechRecognizer)
+                #if DEBUG && targetEnvironment(simulator)
+                case .demoMemory(let id):
+                    MemoryJournalView(storyIds: [id], selected: id, speechRecognizer: speechRecognizer)
+                case .demoTranscript(let story):
+                    StoryDetailView(story: story, speechRecognizer: speechRecognizer)
+                #endif
                 }
             }
             .animation(.easeInOut(duration: 0.3), value: isCapturing)
@@ -163,6 +184,9 @@ struct JournalHomeView: View {
             dailyQuestion = nil
             dailyQuestionDayKey = dayKey
         }
+        #if DEBUG && targetEnvironment(simulator)
+        guard DemoLife.current == nil else { return }
+        #endif
         guard canShowDailyQuestion, dailyQuestion == nil,
               let question = try? DailyQuestionStore.claim(on: date, calendar: calendar, in: modelContext) else { return }
         withAnimation(.easeOut(duration: 0.2)) { dailyQuestion = question }
@@ -312,7 +336,10 @@ private struct ZoomableJournal: View {
         self.openSettings = openSettings
         self.openLife = openLife
         let stored = UserDefaults.standard.object(forKey: Self.densityKey) as? Int
-        let density = stored.flatMap(JournalDensity.init(rawValue:)) ?? .week
+        var density = stored.flatMap(JournalDensity.init(rawValue:)) ?? .week
+        #if DEBUG && targetEnvironment(simulator)
+        if let demo = DemoLife.current { density = demo.density }
+        #endif
         _zoom = State(initialValue: density.zoom)
         _layout = State(initialValue: density.layout)
     }
@@ -395,7 +422,11 @@ private struct ZoomableJournal: View {
     }
 
     private func settle(on target: JournalDensity) {
+        #if DEBUG && targetEnvironment(simulator)
+        if DemoLife.current == nil { storedDensity = target.rawValue }
+        #else
         storedDensity = target.rawValue
+        #endif
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.45, dampingFraction: 0.84)) {
             zoom = target.zoom
             layout = target.layout

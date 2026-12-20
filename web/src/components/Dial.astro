@@ -1,0 +1,95 @@
+---
+import { memories, profile, yearOf } from '../journal'
+import Painting from './Painting.astro'
+const years = memories.map(m => yearOf(m.start))
+const first = profile.birthYear
+const last = yearOf(profile.today)
+---
+<section class="band space dial">
+  <h2 id="dial-heading">The life dial</h2>
+  <ol class="stack">
+    {memories.map((entry,i) => (
+      <li data-year={years[i]}>
+        <Painting entry={entry}/>
+        <div>
+          <p class="date">{years[i]}</p>
+          <p class="caps">June, age {years[i] - first}</p>
+          <h3>{entry.title}</h3>
+          <p class="excerpt">{entry.prose.split(/(?<=\.) /).slice(0,2).join(' ').split('\n')[0]}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+  <div class="ruler" hidden>
+    <div class="scale" aria-hidden="true">
+      {Array.from({length:last-first+1}, (_,i) => first+i).map(year => (
+        <span class:list={{marked:years.includes(year), major:year%5===0}}>
+          {(year%5===0 && year < last-1 || year===last) && <small>{year}</small>}
+        </span>
+      ))}
+    </div>
+    <input type="range" min={first} max={last} value={years[1]} step="1" aria-labelledby="dial-heading" aria-describedby="hint"/>
+    <p id="hint">Drag, tap a year or use the arrow keys to visit a memory.</p>
+  </div>
+</section>
+<script>
+  const ruler = document.querySelector<HTMLElement>('.ruler')!
+  const range = ruler.querySelector('input')!
+  const pages = document.querySelectorAll<HTMLElement>('.dial li')
+  const years = Array.from(pages, page => Number(page.dataset.year))
+  const ticks = ruler.querySelectorAll('span')
+  let current = -1
+  function show(index: number) {
+    const year = years[index]
+    range.value = String(year)
+    if (index === current) return
+    current = index
+    pages.forEach((page, i) => { page.inert = i !== index })
+    ticks.forEach((tick, i) => tick.classList.toggle('selected', i === year - Number(range.min)))
+    range.setAttribute('aria-valuetext', Array.from(pages[index].querySelectorAll('p, h3'), el => el.textContent).join(', '))
+  }
+  range.addEventListener('input', () => {
+    const value = range.valueAsNumber
+    show(years.reduce((best, year, i) =>
+      Math.abs(year - value) < Math.abs(years[best] - value) ? i : best, 0))
+  })
+  range.addEventListener('keydown', event => {
+    const steps: Record<string, number> = {
+      ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1,
+      Home: -years.length, End: years.length, PageUp: 3, PageDown: -3
+    }
+    if (!(event.key in steps)) return
+    event.preventDefault()
+    show(Math.max(0, Math.min(years.length - 1, current + steps[event.key])))
+  })
+  show(1)
+  pages[0].parentElement!.classList.add('ready')
+  ruler.hidden = false
+</script>
+<style>
+  ol { list-style: none; padding: 0; margin: 0 auto; max-width: 900px }
+  ol:not(.ready) li { display: list-item; text-align: left; }
+  ol:not(.ready) li :global(picture) { display: none; }
+  ol:not(.ready) .excerpt { max-width: none; }
+  li { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8%; }
+  li > div:only-child { grid-column: 1/-1; }
+  .date { font-size: 48px; line-height: 1; margin-bottom: 10px }
+  .excerpt { font-size: 17px; max-width: 375px; margin: auto; text-wrap: pretty }
+  .ruler { position: relative; margin: 64px auto 0; width: min(960px, 93%); }
+  .scale { display: flex; justify-content: space-between; align-items: end; height: 48px; border-bottom: 1px solid rgb(249 246 237 / .4) }
+  span { width: 1px; height: 11px; background: currentColor; position: relative; opacity: .5 }
+  .major { height: 20px; opacity: 1 }
+  .marked { height: 30px; opacity: 1 }
+  .selected { height: 48px; outline: 1px solid; }
+  small { position: absolute; top: calc(100% + 12px); left: 50%; transform: translateX(-50%); font-size: 14px }
+  span:last-child { opacity: 1 }
+  input { position: absolute; top: 0; left: -9px; margin: 0; width: calc(100% + 18px); height: 82px; appearance: none; background: transparent; cursor: ew-resize; color: inherit }
+  input::-webkit-slider-thumb { appearance: none; width: 18px; height: 82px; background: transparent }
+  input::-moz-range-thumb { width: 18px; height: 82px; border: none; background: transparent }
+  #hint { margin: 52px auto 0; font-style: italic; text-wrap: balance }
+  @media(max-width: 760px) {
+    li { grid-template-columns: 1fr; gap: 32px; align-content: start }
+    .ruler { margin-top: 32px }
+    span:nth-child(10n+6) small { display: none }
+  }
+</style>

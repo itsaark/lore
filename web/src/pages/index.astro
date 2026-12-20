@@ -1,0 +1,160 @@
+---
+import { Image, Picture } from 'astro:assets'
+import Layout from '../components/Layout.astro'
+import Beta from '../components/Beta.astro'
+import Phone from '../components/Phone.astro'
+import Comparison from '../components/Comparison.astro'
+import Dial from '../components/Dial.astro'
+import Painting from '../components/Painting.astro'
+import { columns } from '../journal'
+import hero from '../assets/photos/hero.jpg'
+import table from '../assets/photos/table.jpg'
+import shore from '../assets/photos/shore.jpg'
+import hands from '../assets/photos/hands.jpg'
+import porch from '../assets/photos/porch.jpg'
+import sketchToday from '../assets/photos/sketch-today.png'
+import sketchLongAgo from '../assets/photos/sketch-longago.png'
+import sketchBook from '../assets/photos/sketch-book.png'
+import box from '../assets/photos/box.jpg'
+import recording from '../assets/screens/recording.png'
+import memory from '../assets/screens/memory.png'
+import month from '../assets/screens/month.png'
+import week from '../assets/screens/week.png'
+import life from '../assets/screens/life.png'
+import day from '../assets/screens/day.png'
+import story from '../assets/screens/story.png'
+
+const wide = [640,960,1440,1920,2560]
+const half = [480,800,1200,1600]
+const steps = [
+  { title: 'Speak', text: 'Press the button and tell it the way you would tell a friend.', screen: recording, alt: 'Lore listening to a voice note' },
+  { title: 'Read', text: 'Lore writes the story and paints the scene.', screen: memory, alt: 'A finished memory, Waving at the Right Boat, with its painting' },
+  { title: 'Return', text: 'A month of ordinary days turns out not to be ordinary.', screen: month, alt: 'December in June’s journal, a picture on every day' }
+]
+const faq = [
+  ['Can I talk about more than one day?', 'Yes. You can tell Lore about today and an old memory in the same note.'],
+  ['Can I read my original words?', 'Yes. Lore keeps the transcript alongside your journal entry.'],
+  ['What if Lore gets a name wrong?', 'You can correct the transcript and save the spelling for next time.'],
+  ['Can I add my own photos?', 'Yes. You can add photos to a day in your journal.'],
+  ['How do I find a story again?', 'Open the calendar and go back to the day you want to read.']
+]
+---
+<Layout>
+  <section class="bleed hero">
+    <Picture src={hero} formats={['avif','webp']} widths={wide} sizes="100vw" alt="" loading="eager" fetchpriority="high"/>
+    <div>
+      <h1>Your life, in your voice</h1>
+      <p>Talk for a minute. Lore turns it into a page worth handing down.</p>
+      <Beta/>
+    </div>
+  </section>
+  <section class="pair space sketches">
+    <div>
+      <Image src={sketchToday} alt="" width={560} class="sketch"/>
+      <h2>Today</h2>
+      <p>Tell Lore about the day while you do the dishes. By morning it is a page.</p>
+    </div>
+    <div>
+      <Image src={sketchLongAgo} alt="" width={560} class="sketch"/>
+      <h2>Long ago</h2>
+      <p>Start with “when I was eight”. Lore files the memory in the year it happened.</p>
+    </div>
+  </section>
+  <section class="space steps">
+    {steps.map(step => (
+      <div>
+        <Phone screen={step.screen} alt={step.alt}/>
+        <h2>{step.title}</h2>
+        <p>{step.text}</p>
+      </div>
+    ))}
+  </section>
+  <Comparison/>
+  <section class="split">
+    <div class="plate">
+      <Picture src={table} formats={['avif','webp']} widths={half} sizes="(max-width:760px) 100vw, 50vw" alt=""/>
+      <Phone screen={week} alt="June’s week in Lore"/>
+    </div>
+    <div class="copy">
+      <h2>Your week, in pictures</h2>
+      <p>Add a photo to a day. For a day without one, Lore makes a painting from your note.</p>
+    </div>
+  </section>
+  <Dial/>
+  <section class="split reverse">
+    <div class="plate">
+      <Picture src={shore} formats={['avif','webp']} widths={half} sizes="(max-width:760px) 100vw, 50vw" alt=""/>
+      <Phone screen={life} alt="June’s memories arranged by year"/>
+    </div>
+    <div class="copy">
+      <h2>Every year has a place</h2>
+      <p>Tell the story today. Find it again in the year it happened.</p>
+    </div>
+  </section>
+  <section class="bleed keepsake">
+    <Picture src={box} formats={['avif','webp']} widths={wide} sizes="100vw" alt=""/>
+    <div>
+      <h2>Everyone has a story worth handing down</h2>
+      <p>Most of us never write it. You only have to say it.</p>
+    </div>
+  </section>
+  <section class="space" id="stories">
+    <h2>Stories</h2>
+    <p>June is a fictional narrator. Her journal shows what Lore makes.</p>
+    <div class="columns">
+      {columns.map(entry => (
+        <article class="prose">
+          <Painting entry={entry}/>
+          <h3>{entry.title}</h3>
+          {entry.prose.split('\n\n').map(p => <p>{p}</p>)}
+        </article>
+      ))}
+    </div>
+  </section>
+  <section class="split reading">
+    <div class="plate">
+      <Phone screen={day} alt="A day in June’s journal"/>
+      <Phone screen={story} alt="A story from June’s journal"/>
+    </div>
+    <div class="copy">
+      <Image src={sketchBook} alt="" width={380} class="sketch"/>
+      <h2>It reads like a book</h2>
+      <p>Read the story, then go back to the transcript for the words you used that day.</p>
+    </div>
+  </section>
+  <section class="split reverse">
+    <div class="plate full">
+      <Picture src={hands} formats={['avif','webp']} widths={half} sizes="(max-width:760px) 100vw, 50vw" alt="An old hand and a child’s hand resting on a photo album"/>
+    </div>
+    <div class="copy">
+      <h2>For the ones who will ask</h2>
+      <p>One day someone will want to know what you were like at thirty-six, on an ordinary Tuesday, with soup on the stove. Tell them now, while you remember.</p>
+    </div>
+  </section>
+  <section class="space narrow" id="privacy">
+    <h2>Privacy</h2>
+    <dl>
+      <dt>Your journal</dt>
+      <dd>Your journal, transcripts and stories sync through your private iCloud. No Lore account is needed.</dd>
+      <dt>Transcription</dt>
+      <dd>If English is your only language, your iPhone transcribes notes once its speech model has downloaded. Otherwise, or if that fails, Groq transcribes them.</dd>
+      <dt>Writing</dt>
+      <dd>Fireworks AI uses transcripts to place memories in time and write the journal. Lore’s server passes recordings and text along without saving them.</dd>
+      <dt>Paintings</dt>
+      <dd>For days without a photo, Fireworks AI writes a scene description and is asked to leave out names and specific places. OpenAI paints from that description and may keep it for up to 30 days.</dd>
+      <dt>Your photos</dt>
+      <dd>Your photos are never sent to Lore’s server.</dd>
+    </dl>
+  </section>
+  <section class="space narrow">
+    <h2>Frequently asked questions</h2>
+    {faq.map(([question,answer]) => <details><summary>{question}</summary><p>{answer}</p></details>)}
+  </section>
+  <section class="bleed keepsake closing">
+    <Picture src={porch} formats={['avif','webp']} widths={wide} sizes="100vw" alt=""/>
+    <div>
+      <h2>Start with what happened today</h2>
+      <Beta/>
+    </div>
+  </section>
+</Layout>
