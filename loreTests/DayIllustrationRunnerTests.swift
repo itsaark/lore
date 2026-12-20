@@ -106,6 +106,26 @@ struct DayIllustrationRunnerTests {
         #expect(await fixture.generator.requests.map(\.narratorPronouns) == [nil, .she])
     }
 
+    @Test func styleChangeAppliesToManualRepaintAndNewPaintingsOnly() async throws {
+        let fixture = try Fixture()
+        let entry = fixture.addEntry("2026-11-17")
+        #expect(try await fixture.refresh() == 1)
+        fixture.defaults.set("genre_scene", forKey: "LorePaintingStyle")
+        #expect(try await fixture.refresh() == 0)
+        #expect(try await fixture.refresh(repainting: entry.biographyKey) == 1)
+        fixture.addEntry("2026-11-16")
+        #expect(try await fixture.refresh() == 1)
+        #expect(await fixture.generator.requests.map(\.style) == [.impressionist, .genreScene, .genreScene])
+    }
+
+    @Test func unknownPaintingStyleFallsBackToImpressionist() async throws {
+        let fixture = try Fixture()
+        fixture.defaults.set("unknown", forKey: "LorePaintingStyle")
+        fixture.addEntry("2026-11-17")
+        #expect(try await fixture.refresh() == 1)
+        #expect(await fixture.generator.requests.first?.style == .impressionist)
+    }
+
     @Test func repaintTargetsOneMemoryAndBypassesUnchangedFingerprintAndBackoff() async throws {
         let fixture = try Fixture()
         let memory = fixture.addMemory(start: "2003-01-01", recorded: "2026-11-17", prose: "A childhood scene.")
@@ -316,7 +336,7 @@ struct DayIllustrationRunnerTests {
         let data = try encoder.encode(request)
         let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(Set(json.keys) == [
-            "schema_version", "prompt_version", "job_id", "day_key", "language_code", "title", "prose", "retention_policy"
+            "schema_version", "prompt_version", "job_id", "day_key", "language_code", "title", "prose", "style", "retention_policy"
         ])
         #expect(!String(decoding: data, as: UTF8.self).contains(name))
         #expect(json["prose"] as? String == "The window caught the afternoon light.")

@@ -175,11 +175,11 @@ struct LoreBackendHTTPClientTests {
         #expect(result.memories == [MemoryPassage(firstSentence: 2, lastSentence: 3, anchor: expected)])
     }
 
-    @Test(arguments: [nil, .he, .she, .they] as [NarratorPronouns?])
-    func dayIllustrationUsesTheFrozenRouteAndLongTimeout(pronouns: NarratorPronouns?) async throws {
+    @Test(arguments: [nil, .he, .she, .they] as [NarratorPronouns?], [nil, .impressionist, .genreScene] as [PaintingStyle?])
+    func dayIllustrationUsesTheFrozenRouteAndLongTimeout(pronouns: NarratorPronouns?, style: PaintingStyle?) async throws {
         let request = DayIllustrationGenerationRequest(
             jobId: UUID(), dayKey: "2026-11-17", languageCode: "en_US", title: "Rain",
-            prose: "Rain crossed the window.", narratorPronouns: pronouns
+            prose: "Rain crossed the window.", narratorPronouns: pronouns, style: style
         )
         func provenance(provider: String, alias: String) -> String {
             """
@@ -213,6 +213,8 @@ struct LoreBackendHTTPClientTests {
         let body = try #require(JSONSerialization.jsonObject(with: recorded.body) as? [String: Any])
         #expect(body.keys.contains("narrator_pronouns") == (pronouns != nil))
         #expect(body["narrator_pronouns"] as? String == pronouns?.rawValue)
+        #expect(body.keys.contains("style") == (style != nil))
+        #expect(body["style"] as? String == style?.rawValue)
         #expect(recorded.request.url?.absoluteString == "https://lore.example/api/v1/day-illustrations")
         #expect(recorded.request.httpMethod == "POST")
         #expect(recorded.request.timeoutInterval >= 160)

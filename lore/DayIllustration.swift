@@ -2,6 +2,20 @@ import CryptoKit
 import Foundation
 import SwiftData
 
+enum PaintingStyle: String, Codable, CaseIterable, Sendable {
+    case impressionist
+    case genreScene = "genre_scene"
+
+    static let defaultsKey = "LorePaintingStyle"
+
+    var displayName: String {
+        switch self {
+        case .impressionist: "Impressionist"
+        case .genreScene: "Genre Scene"
+        }
+    }
+}
+
 struct DayIllustrationGenerationRequest: Codable, Equatable, Sendable {
     static let currentSchemaVersion = "1.0"
     static let currentPromptVersion = "day-illustration-v1"
@@ -16,6 +30,7 @@ struct DayIllustrationGenerationRequest: Codable, Equatable, Sendable {
     var title: String
     var prose: String
     var narratorPronouns: NarratorPronouns?
+    var style: PaintingStyle?
     var retentionPolicy = RemoteRetentionPolicy()
 }
 
@@ -234,7 +249,8 @@ enum DayIllustrationRunner {
                 }
                 guard let request = makeRequest(
                     for: entry, memoryStory: entry.memoryStoryId.flatMap { storiesByID[$0] },
-                    narratorPronouns: userProfile.narratorPronouns
+                    narratorPronouns: userProfile.narratorPronouns,
+                    style: userDefaults.string(forKey: PaintingStyle.defaultsKey).flatMap(PaintingStyle.init(rawValue:)) ?? .impressionist
                 ) else { continue }
                 print("[DayIllustration] \(biographyKey): requesting a painting")
                 pair = key
@@ -361,7 +377,8 @@ enum DayIllustrationRunner {
     private static func makeRequest(
         for entry: DailyBiographyEntry,
         memoryStory: Story?,
-        narratorPronouns: NarratorPronouns?
+        narratorPronouns: NarratorPronouns?,
+        style: PaintingStyle
     ) -> DayIllustrationGenerationRequest? {
         var dayKey = entry.dayKey
         if entry.memoryStoryId != nil {
@@ -380,7 +397,8 @@ enum DayIllustrationRunner {
             languageCode: Locale.current.identifier,
             title: String(decoding: entry.title.utf16.prefix(DayIllustrationGenerationRequest.maximumTitleLength), as: UTF16.self),
             prose: String(decoding: prose.utf16.prefix(DayIllustrationGenerationRequest.maximumProseLength), as: UTF16.self),
-            narratorPronouns: narratorPronouns
+            narratorPronouns: narratorPronouns,
+            style: style
         )
     }
 

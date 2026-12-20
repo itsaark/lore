@@ -90,12 +90,13 @@ export async function handleDayIllustration(
         event: "provider_started", request_id: id, route: "day_illustration",
         provider: "fireworks", model_alias: DAY_SCENE_MODEL_ALIAS
       });
-      const scene = await fireworks.generateDayScene(id, parsed.data, signal);
+      const { style, ...sceneRequest } = parsed.data;
+      const scene = await fireworks.generateDayScene(id, sceneRequest, signal);
       writeSafeLog({
         event: "provider_started", request_id: id, route: "day_illustration",
         provider: "openai", model_alias: DAY_ILLUSTRATION_PROMPT_VERSION
       });
-      const generation = await openAI.generate(scene.description, signal);
+      const generation = await openAI.generate(scene.description, style, signal);
       const response = DayIllustrationGenerationResponseSchema.parse({
         schema_version: API_SCHEMA_VERSION,
         prompt_version: DAY_ILLUSTRATION_PROMPT_VERSION,

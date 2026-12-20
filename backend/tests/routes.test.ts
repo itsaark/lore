@@ -764,7 +764,27 @@ Portrait canvas.\n\nScene: ${dayScene}`,
     });
   });
 
+  it("applies genre scene only to the image prompt", async () => {
+    const harness = await authenticatedHarness();
+    const provider = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(daySceneCompletion(dayScene))
+      .mockResolvedValueOnce(Response.json({ data: [{ b64_json: "/9j/2Q==" }] }));
+    const body = { ...validDayIllustrationRequest(), style: "genre_scene" };
+    const response = await handleDayIllustration(dayIllustrationRequest(harness.token, { body }), {
+      environment: dayIllustrationEnvironment,
+      fetch: provider,
+      auth: harness.auth
+    });
+
+    expect(response.status).toBe(200);
+    expect(String(provider.mock.calls[0]![1]?.body)).not.toContain("genre_scene");
+    const { prompt } = JSON.parse(String(provider.mock.calls[1]![1]?.body));
+    expect(prompt).toContain("Richard Caton Woodville");
+    expect(prompt).toContain(`Portrait canvas.\n\nScene: ${dayScene}`);
+  });
+
   it.each([
+    ["an unknown style", { body: { ...validDayIllustrationRequest(), style: "unknown" } }],
     ["a mismatched idempotency key", { idempotencyKey: "day-illustration:00000000-0000-4000-8000-000000000000" }],
     ["an unknown body field", { body: { ...validDayIllustrationRequest(), subject: "Unexpected" } }]
   ])("rejects %s before calling either provider", async (_reason, options) => {

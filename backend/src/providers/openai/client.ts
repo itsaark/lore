@@ -9,6 +9,7 @@ import {
 import { RETENTION_POLICY_VERSION, type ProcessingProvenance } from "../../contracts/common.js";
 import {
   DAY_ILLUSTRATION_PROMPT_VERSION,
+  type DayIllustrationGenerationRequest,
   DayIllustrationImageSchema
 } from "../../contracts/day-illustration.js";
 import { LoreApiError } from "../../http/errors.js";
@@ -19,6 +20,17 @@ a luminous palette drawn from the scene's own colours. Quiet and reflective in m
 remembered. Paint exactly the scene described below, its activity, setting and figures as
 written: if it says a man, paint a man, not a woman; add no other people. Any figure is small,
 seen from a distance or from behind, with no recognisable face. No text, letters, numbers, signatures, watermarks, logos, or frames.
+Portrait canvas.`;
+
+const GENRE_SCENE_PROMPT = `An original mid-19th-century American genre painting in the manner of Richard Caton Woodville:
+finely finished oil, smooth controlled brushwork, crisp still-life detail, quiet interior or street
+light falling from one side, deep warm shadows, muted greys and browns with a few strong accents
+of mahogany red, mustard yellow and deep blue. Stage the everyday moment like a small theatre scene.
+Paint exactly the scene described below, its activity, setting and figures as written: if it says
+a man, paint a man, not a woman; add no other people. Figures may be close and large, but keep
+faces unrecognisable, turned away, seen from behind or in shadow. Keep objects, clothing and
+setting true to the scene's own time and place. Do not make a modern day look like the 1800s.
+No text, letters, numbers, signatures, watermarks, logos, or frames.
 Portrait canvas.`;
 
 const ImageGenerationSchema = z.object({
@@ -43,6 +55,7 @@ export class OpenAIImageClient {
 
   async generate(
     scene: string,
+    style: DayIllustrationGenerationRequest["style"] = "impressionist",
     signal?: AbortSignal
   ): Promise<{ image: z.infer<typeof DayIllustrationImageSchema>; provenance: ProcessingProvenance }> {
     const { config } = this.options;
@@ -56,7 +69,7 @@ export class OpenAIImageClient {
         },
         body: JSON.stringify({
           model: DAY_ILLUSTRATION_IMAGE_MODEL,
-          prompt: `${STYLE_PROMPT}\n\nScene: ${scene}`,
+          prompt: `${style === "genre_scene" ? GENRE_SCENE_PROMPT : STYLE_PROMPT}\n\nScene: ${scene}`,
           size: DAY_ILLUSTRATION_IMAGE_SIZE,
           quality: DAY_ILLUSTRATION_IMAGE_QUALITY,
           complexity: DAY_ILLUSTRATION_IMAGE_COMPLEXITY,

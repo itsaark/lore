@@ -711,6 +711,7 @@ private extension View {
 private struct JournalStyleSettingsView: View {
     @Bindable var userProfile: UserProfile
     @AppStorage("LoreJournalPerspective") private var journalPerspective = "thirdPerson"
+    @AppStorage(PaintingStyle.defaultsKey) private var paintingStyle = PaintingStyle.impressionist
 
     var body: some View {
         Form {
@@ -737,6 +738,21 @@ private struct JournalStyleSettingsView: View {
                     .loreListRow()
             } header: {
                 LoreSectionHeader("Subject")
+            }
+
+            Section {
+                Picker("Style", selection: $paintingStyle) {
+                    ForEach(PaintingStyle.allCases, id: \.self) { style in
+                        Text(style.displayName).tag(style)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("paintingStylePicker")
+                .loreListRow()
+            } header: {
+                LoreSectionHeader("Paintings")
+            } footer: {
+                SettingsFooter("Applies to new paintings. Touch and hold a painting to repaint it.")
             }
         }
         .loreGroupedList()

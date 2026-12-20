@@ -548,6 +548,7 @@ components:
       properties:
         schema_version: { const: "1.0" }
         prompt_version: { const: day-illustration-v1 }
+        style: { type: string, enum: [impressionist, genre_scene], default: impressionist }
         job_id: { type: string, format: uuid }
         day_key: { type: string, format: date }
         language_code: { type: string, minLength: 2, maxLength: 35 }
